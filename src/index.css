@@ -107,6 +107,21 @@ body {
   transform: translateY(0);
 }
 
+.neon-btn-pink,
+.neon-btn-green,
+.neon-btn-purple {
+  position: relative;
+  padding: 12px 24px;
+  border-width: 2px;
+  border-style: solid;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
 .neon-btn-pink {
   border-color: var(--neon-pink);
   background: rgba(255, 0, 228, 0.1);

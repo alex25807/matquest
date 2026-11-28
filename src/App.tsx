@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Theme, StudentProfile, QuestFocus } from './types';
-import { loadData, saveProfile, createProfile, saveTestResult } from './store';
+import { loadData, saveProfile, createProfile, saveTestResult, clearData } from './store';
 import { tiersFromTest } from './data/progress';
 import StartScreen from './components/StartScreen';
 import SettingsScreen from './components/SettingsScreen';
@@ -106,7 +106,7 @@ export default function App() {
             </button>
             <button
               onClick={() => {
-                localStorage.clear();
+                clearData();
                 setProfile(null);
                 setScreen('newgame');
               }}

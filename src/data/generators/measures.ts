@@ -436,6 +436,18 @@ function lengthTemplates(tier: Tier): TemplateFn[] {
           `${metersAndCm(big)} = ${big} см, ${metersAndCm(small)} = ${small} см. ${big} − ${small} = ${big - small} см.`
         );
       },
+      () => {
+        const km = random(2, 5);
+        const meters = random(1, km * 10 - 1) * 100;
+        const diff = km * 1000 - meters;
+        return item(
+          't3_km_vs_m',
+          `На сколько метров ${km} км больше, чем ${meters} м?`,
+          diff,
+          ['Переведи километры в метры.', 'Из большего числа метров вычти меньшее.'],
+          `${km} км = ${km * 1000} м. ${km * 1000} − ${meters} = ${diff} м.`
+        );
+      },
     ];
   }
 
@@ -586,6 +598,18 @@ function massTemplates(tier: Tier): TemplateFn[] {
           big - small,
           ['Переведи оба мешка в граммы.', 'Из большей массы вычти меньшую.'],
           `${kgAndG(big)} = ${big} г, ${kgAndG(small)} = ${small} г. ${big} − ${small} = ${big - small} г.`
+        );
+      },
+      () => {
+        const centners = random(2, 6);
+        const kg = random(1, centners * 10 - 1) * 10;
+        const diff = centners * 100 - kg;
+        return item(
+          't3_c_vs_kg',
+          `На сколько килограммов ${centners} ц больше, чем ${kg} кг?`,
+          diff,
+          ['Сначала переведи центнеры в килограммы.', 'Из большей массы вычти меньшую.'],
+          `${centners} ц = ${centners * 100} кг. ${centners * 100} − ${kg} = ${diff} кг.`
         );
       },
     ];
