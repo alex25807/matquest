@@ -133,6 +133,24 @@ export function generateDivisionQuestion(
         method: `Составная задача в 2 действия: сначала умножение (покупка), затем вычитание (остаток).`,
       };
     },
+    () => {
+      const perBox = random(4, 12);
+      const boxes = random(3, 9);
+      const leftover = random(1, perBox - 1);
+      const total = perBox * boxes + leftover;
+      return {
+        templateId: 'leftover',
+        text: `${total} карандашей кладут в пеналы по ${perBox}. Сколько карандашей останется лишними?`,
+        answer: leftover,
+        hint: `Ищем остаток при делении, не число полных пеналов.`,
+        hints: [
+          `Сколько полных групп по ${perBox} умещается в ${total}?`,
+          `После полных пеналов что останется?`,
+        ],
+        explanation: `${perBox} × ${boxes} = ${perBox * boxes}, остаток ${total} − ${perBox * boxes} = ${leftover}.`,
+        method: `Деление с остатком: спрашивают остаток, а не частное.`,
+      };
+    },
   ];
 
   const tier4: TemplateFn[] = [

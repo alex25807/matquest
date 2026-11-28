@@ -51,7 +51,6 @@ export default function QuestScreen({
   const [roundIndex, setRoundIndex] = useState(0);
   const [roundCorrect, setRoundCorrect] = useState(0);
   const [roundDone, setRoundDone] = useState(false);
-  const [usedSecondTry, setUsedSecondTry] = useState(false);
   const [helpStep, setHelpStep] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [showMethod, setShowMethod] = useState(false);
@@ -104,7 +103,6 @@ export default function QuestScreen({
     setShowHint(false);
     setHintIndex(0);
     setTierJustUp(false);
-    setUsedSecondTry(false);
     setHelpStep(0);
     setShowAnswer(false);
     setShowMethod(false);

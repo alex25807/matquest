@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Theme, StudentProfile, DifficultyMode } from '../types';
 import { achievements } from '../data/motivation';
 import { useSpeech } from '../hooks/useSpeech';
-import { saveProfile } from '../store';
+import { loadData, saveProfile } from '../store';
 import { clampProfile } from '../data/progress';
 
 interface ResultsScreenProps {
@@ -20,6 +20,8 @@ interface ResultsScreenProps {
 export default function ResultsScreen({ profile, onBack, onStartQuest, onStartTables, onStartMeasures, onRetest, onPuzzles, onUpdateProfile, theme }: ResultsScreenProps) {
   const { speak } = useSpeech();
   const [confirmAdvanced, setConfirmAdvanced] = useState(false);
+  const testHistory = loadData().testResults;
+  const lastTest = testHistory.length > 0 ? testHistory[testHistory.length - 1] : undefined;
   const accuracy = profile.totalAttempted > 0 ? Math.round((profile.totalCorrect / profile.totalAttempted) * 100) : 0;
   const levelNames: Record<number, string> = { 1: 'Новичок', 2: 'Ученик', 3: 'Знаток', 4: 'Мастер', 5: 'Гуру', 6: 'Магистр' };
   const levelEmojis: Record<string, Record<number, string>> = {
@@ -73,6 +75,16 @@ export default function ResultsScreen({ profile, onBack, onStartQuest, onStartTa
             </span>
           </div>
         </div>
+
+        {lastTest && (
+          <div className="neon-border-yellow rounded-xl p-4 bg-black/30 text-center mb-6">
+            <div className="font-orbitron text-sm neon-text-yellow mb-1">ВХОДНОЙ ТЕСТ</div>
+            <div className="font-orbitron text-2xl text-white">
+              {lastTest.score}/{lastTest.totalQuestions}
+            </div>
+            <div className="text-white/50 text-xs font-nunito">правильных ответов в последней диагностике</div>
+          </div>
+        )}
 
         {/* Stats */}
         <div className="grid grid-cols-2 gap-3 mb-6">
