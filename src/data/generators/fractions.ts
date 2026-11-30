@@ -48,6 +48,22 @@ export function generateFractionsQuestion(
         explanation: `${fracWords(n, d)} записывают как ${n}/${d}. Числитель — ${n}.`,
       };
     },
+    () => {
+      const d = random(4, 10);
+      const n = random(1, d - 1);
+      const left = d - n;
+      return {
+        templateId: 'slices_left',
+        text: `Пирог разрезали на ${d} равных кусков, съели ${n}. Сколько кусков осталось?`,
+        answer: left,
+        hint: `Остаток — это все куски минус съеденные.`,
+        hints: [
+          `Всего равных кусков было ${d}.`,
+          `Вычти съеденные: ${d} − ${n}.`,
+        ],
+        explanation: `${d} − ${n} = ${left} кусков. Это ${left}/${d} пирога.`,
+      };
+    },
   ];
 
   const tier2: TemplateFn[] = [
@@ -102,6 +118,41 @@ export function generateFractionsQuestion(
         ],
         explanation: `${n1} + ${n2} = ${n1 + n2}, поэтому сумма ${n1 + n2}/${d}.`,
         method: `Дроби с одинаковым знаменателем: складывай числители, знаменатель оставь.`,
+      };
+    },
+    () => {
+      const d = [2, 4, 5, 8, 10][random(0, 4)];
+      const whole = d * random(5, 12);
+      const part = whole / d;
+      const taken = part;
+      const rest = whole - taken;
+      return {
+        templateId: 'rest_after_unit',
+        text: `От числа ${whole} взяли 1/${d}. Чему равен остаток?`,
+        answer: rest,
+        hint: `Сначала найди одну долю, потом вычти её из целого.`,
+        hints: [
+          `Одна доля: ${whole} : ${d}.`,
+          `Остаток = целое − эта доля.`,
+        ],
+        explanation: `1/${d} от ${whole} = ${part}. Осталось ${whole} − ${part} = ${rest}.`,
+      };
+    },
+    () => {
+      const minutes = 60;
+      const d = [2, 3, 4, 5, 6][random(0, 4)];
+      const n = d === 2 ? 1 : random(1, d - 1);
+      const value = (minutes / d) * n;
+      return {
+        templateId: 'hour_fraction',
+        text: `Час — это 60 минут. Сколько минут в ${n}/${d} часа?`,
+        answer: value,
+        hint: `Найди одну долю часа, потом возьми нужное число долей.`,
+        hints: [
+          `Одна ${d === 2 ? 'вторая' : d === 3 ? 'третья' : d === 4 ? 'четвёртая' : d === 5 ? 'пятая' : 'шестая'} часа: 60 : ${d}.`,
+          `Умножь эту долю на ${n}.`,
+        ],
+        explanation: `60 : ${d} = ${minutes / d}. ${minutes / d} × ${n} = ${value} мин.`,
       };
     },
   ];
@@ -162,6 +213,43 @@ export function generateFractionsQuestion(
         method: `Дроби с одинаковым знаменателем: вычитай числители, знаменатель оставь.`,
       };
     },
+    () => {
+      const d = [3, 4, 5, 6][random(0, 3)];
+      const n = random(1, d - 1);
+      const part = random(8, 20);
+      const whole = part * d;
+      const taken = part * n;
+      return {
+        templateId: 'named_share',
+        text: `В банке ${whole} мл сока. Выпили ${n}/${d}. Сколько миллилитров выпили?`,
+        answer: taken,
+        hint: `Ищем долю от объёма.`,
+        hints: [
+          `Одна доля: ${whole} : ${d}.`,
+          `Таких долей ${n}: умножь.`,
+        ],
+        explanation: `${whole} : ${d} = ${part} мл. ${part} × ${n} = ${taken} мл.`,
+      };
+    },
+    () => {
+      const d = [4, 5, 8, 10][random(0, 3)];
+      const n = random(1, d - 1);
+      const part = random(6, 15);
+      const whole = part * d;
+      const rest = whole - part * n;
+      return {
+        templateId: 'left_after_share',
+        text: `Было ${whole} м ленты. Отрезали ${n}/${d}. Сколько метров осталось?`,
+        answer: rest,
+        hint: `Можно найти отрезанное и вычесть или взять оставшиеся доли.`,
+        hints: [
+          `Отрезали ${n} долей из ${d}. Осталось ${d - n} долей.`,
+          `Одна доля: ${whole} : ${d}.`,
+        ],
+        explanation: `Одна доля ${part} м. Отрезали ${part * n} м. Осталось ${rest} м.`,
+        alternativeSolutions: [`Осталось ${d - n}/${d}: ${part} × ${d - n} = ${rest}.`],
+      };
+    },
   ];
 
   const tier4: TemplateFn[] = [
@@ -203,6 +291,43 @@ export function generateFractionsQuestion(
         explanation: `${value} : ${n} = ${part} — одна доля. Целое: ${part} × ${d} = ${whole}.`,
         alternativeSolutions: [`Можно ${value} × ${d} : ${n} = ${whole}.`],
         method: `Нахождение числа по его дроби: раздели известную часть на числитель и умножь на знаменатель.`,
+      };
+    },
+    () => {
+      const d = [3, 4, 5, 6][random(0, 3)];
+      const n1 = random(1, d - 2);
+      const n2 = random(1, d - n1 - 1);
+      const part = random(6, 14);
+      const whole = part * d;
+      const rest = part * (d - n1 - n2);
+      return {
+        templateId: 'two_shares_rest',
+        text: `Было ${ruCount(whole, world.loot)}. Сначала отдали ${n1}/${d}, потом ещё ${n2}/${d}. Сколько ${world.loot.many} осталось?`,
+        answer: rest,
+        hint: `Сложи отданные доли и найди, какая часть осталась.`,
+        hints: [
+          `Отдали ${n1} + ${n2} = ${n1 + n2} долей из ${d}.`,
+          `Осталось ${d - n1 - n2} долей. Одна доля: ${whole} : ${d}.`,
+        ],
+        explanation: `Отдали ${n1 + n2}/${d}. Осталось ${d - n1 - n2}/${d}: ${part} × ${d - n1 - n2} = ${rest}.`,
+      };
+    },
+    () => {
+      const d = [2, 3, 4, 5][random(0, 3)];
+      const part = random(5, 16);
+      const whole = part * d;
+      const rest = whole - part;
+      return {
+        templateId: 'whole_from_rest',
+        text: `Осталась 1/${d} числа, это ${part}. Найди исходное число.`,
+        answer: whole,
+        hint: `Известна одна доля — целое состоит из ${d} таких долей.`,
+        hints: [
+          `1/${d} — это ${part}.`,
+          `Целое: ${part} × ${d}.`,
+        ],
+        explanation: `Одна доля ${part}, всего долей ${d}. Число ${part} × ${d} = ${whole}.`,
+        alternativeSolutions: [`Если осталась 1/${d}, то отдали ${(d - 1)}/${d} = ${rest}, но спрашивают целое.`],
       };
     },
   ];

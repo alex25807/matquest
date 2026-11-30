@@ -25,6 +25,21 @@ export function generateMotionQuestion(
         explanation: `S = ${v} × ${t} = ${v * t} км.`,
       };
     },
+    () => {
+      const v = random(3, 8);
+      const t = random(2, 6);
+      return {
+        templateId: 'walk_s',
+        text: `Пешеход шёл ${t} ${hoursWord(t)} со скоростью ${v} км/ч. Какой путь он прошёл (км)?`,
+        answer: v * t,
+        hint: `Путь = скорость × время.`,
+        hints: [
+          `Что известно: скорость и время.`,
+          `${v} × ${t} = ?`,
+        ],
+        explanation: `S = ${v} × ${t} = ${v * t} км.`,
+      };
+    },
   ];
 
   const tier2: TemplateFn[] = [
@@ -116,6 +131,24 @@ export function generateMotionQuestion(
         method: `Тот же путь в одну сторону: найди скорость, увеличь её и снова найди время. Ответ вычислен.`,
       };
     },
+    () => {
+      const day1 = random(40, 90) * 4 + random(0, 3);
+      const extra = random(10, 25);
+      const day2 = day1 + extra;
+      const total = day1 + day2;
+      return {
+        templateId: 'two_days_more',
+        text: `В первый день проехали ${day1} км, во второй — на ${extra} км больше. Сколько километров проехали за два дня?`,
+        answer: total,
+        hint: `Сначала найди путь второго дня, потом сложи.`,
+        hints: [
+          `Второй день: ${day1} + ${extra}.`,
+          `Сложи оба дня.`,
+        ],
+        explanation: `Второй день ${day1} + ${extra} = ${day2} км. Всего ${day1} + ${day2} = ${total} км.`,
+        method: `По мотивам задач на два участка пути: найди второй день, затем сумму.`,
+      };
+    },
   ];
 
   const tier3: TemplateFn[] = [
@@ -172,6 +205,45 @@ export function generateMotionQuestion(
         explanation: `Скорость сближения ${v1} + ${v2} = ${v1 + v2} км/ч. ${s} : ${v1 + v2} = ${t} ч.`,
         alternativeSolutions: [`За 1 ч сблизятся на ${v1 + v2} км, за ${t} ч — на ${s} км.`],
         method: `Встречное движение: скорости складывают, затем путь делят на скорость сближения.`,
+      };
+    },
+    () => {
+      const d = random(2, 5);
+      const tHead = random(2, 4);
+      const vSlow = d * random(3, 8);
+      const vFast = vSlow + d;
+      const catchT = (vSlow * tHead) / d;
+      return {
+        templateId: 'catch_up',
+        text: `Велосипедист выехал на ${tHead} ${hoursWord(tHead)} раньше со скоростью ${vSlow} км/ч. Автомобиль едет ${vFast} км/ч в ту же сторону. Через сколько часов автомобиль догонит велосипедиста?`,
+        answer: catchT,
+        hint: `Сначала узнай, какой запас пути успел сделать велосипедист.`,
+        hints: [
+          `Запас пути: ${vSlow} × ${tHead}.`,
+          `Автомобиль быстрее на ${d} км/ч. Раздели запас на эту разность.`,
+        ],
+        explanation: `Запас ${vSlow * tHead} км. Сближение ${d} км/ч. Время ${vSlow * tHead} : ${d} = ${catchT} ч.`,
+        method: `Погоня в одном направлении: запас пути делят на разность скоростей.`,
+      };
+    },
+    () => {
+      const tPart = random(2, 4);
+      const v1 = random(4, 9) * 10;
+      const v2 = random(4, 9) * 10;
+      const s = (v1 + v2) * tPart;
+      const t = tPart * 2;
+      const avg = s / t;
+      return {
+        templateId: 'avg_two_parts',
+        text: `Ехали ${tPart} ч со скоростью ${v1} км/ч, потом ещё ${tPart} ч со скоростью ${v2} км/ч. Какая средняя скорость на всём пути (км/ч)?`,
+        answer: avg,
+        hint: `Средняя скорость — весь путь, делённый на всё время.`,
+        hints: [
+          `Найди оба участка и сложи.`,
+          `Раздели сумму путей на сумму часов ${t}.`,
+        ],
+        explanation: `${v1}×${tPart} + ${v2}×${tPart} = ${s} км. Время ${t} ч. ${s} : ${t} = ${avg} км/ч.`,
+        method: `Средняя скорость — не среднее арифметическое скоростей, а S : t.`,
       };
     },
   ];
@@ -266,6 +338,48 @@ export function generateMotionQuestion(
         explanation: `${v1} + ${v2} = ${v1 + v2} км/ч. ${v1 + v2} × ${t} = ${s} км.`,
         alternativeSolutions: [`Первый ушёл на ${v1 * t} км, второй на ${v2 * t} км. Между ними ${s} км.`],
         method: `Движение в противоположные стороны: скорости складывают, как при встречном.`,
+      };
+    },
+    () => {
+      const partsGone = random(2, 4);
+      const partsLeft = random(1, 3);
+      const t1 = partsGone;
+      const t2 = random(2, 4);
+      const unit = t2 * random(8, 15);
+      const s1 = unit * partsGone;
+      const sLeft = unit * partsLeft;
+      const v1 = s1 / t1;
+      const v2 = sLeft / t2;
+      return {
+        templateId: 'remaining_new_speed',
+        text: `Автобус ехал ${t1} ${hoursWord(t1)} со скоростью ${v1} км/ч и проехал ${partsGone}/${partsGone + partsLeft} пути. С какой скоростью (км/ч) ехать оставшуюся часть за ${t2} ${hoursWord(t2)}?`,
+        answer: v2,
+        hint: `Сначала найди весь путь, потом остаток, потом новую скорость.`,
+        hints: [
+          `Уже проехали ${s1} км — это ${partsGone} из ${partsGone + partsLeft} долей.`,
+          `Остаток раздели на ${t2} ч.`,
+        ],
+        explanation: `Весь путь ${unit * (partsGone + partsLeft)} км. Осталось ${sLeft} км. ${sLeft} : ${t2} = ${v2} км/ч.`,
+        method: `По мотивам составных задач на движение: доля пути → остаток → новая скорость.`,
+      };
+    },
+    () => {
+      const v = random(5, 12) * 10;
+      const t1 = random(2, 4);
+      const rest = random(2, 5);
+      const s = v * (t1 + rest);
+      const leftT = rest;
+      return {
+        templateId: 'hours_left',
+        text: `Нужно проехать ${s} км со скоростью ${v} км/ч. Уже ехали ${t1} ${hoursWord(t1)}. Сколько часов ещё осталось ехать?`,
+        answer: leftT,
+        hint: `Сначала узнай всё время пути, потом вычти уже потраченное.`,
+        hints: [
+          `Всё время: ${s} : ${v}.`,
+          `Из этого времени вычти ${t1}.`,
+        ],
+        explanation: `${s} : ${v} = ${t1 + rest} ч. Осталось ${t1 + rest} − ${t1} = ${leftT} ч.`,
+        alternativeSolutions: [`Уже проехали ${v * t1} км, осталось ${v * rest} км, ${v * rest} : ${v} = ${leftT} ч.`],
       };
     },
   ];

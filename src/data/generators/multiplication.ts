@@ -142,6 +142,59 @@ export function generateMultiplicationQuestion(
           method: `В трёхзначном числе цифра сотен — первая слева. Ответ вычислен.`,
         };
       },
+      () => {
+        const a = random(2, 9) * 10;
+        const b = random(2, 9) * 10;
+        const product = a * b;
+        return {
+          templateId: 'round_zeros',
+          text: `Устный счёт с круглыми числами: ${a} × ${b} = ?`,
+          answer: product,
+          hint: `Отбрось нули, перемножь «живые» цифры, потом верни нули.`,
+          hints: [
+            `Сначала ${a / 10} × ${b / 10}. Это десятки на десятки — получатся сотни.`,
+            `К произведению ${(a / 10) * (b / 10)} припиши столько нулей, сколько отбросил.`,
+          ],
+          explanation: `${a / 10} × ${b / 10} = ${(a / 10) * (b / 10)}. Два нуля справа: ${product}.`,
+          method: `По мотивам приёма умножения круглых чисел: перемножь числа без нулей и припиши отброшенные нули.`,
+        };
+      },
+      () => {
+        const tens = random(1, 4);
+        const ones = random(1, 9);
+        const a = tens * 10 + ones;
+        const b = random(2, 6);
+        const product = a * b;
+        return {
+          templateId: 'tens_ones',
+          text: `Разложи на разряды и вычисли: ${a} × ${b} = ?`,
+          answer: product,
+          hint: `Число ${a} — это ${tens * 10} и ещё ${ones}.`,
+          hints: [
+            `Умножь десятки: ${tens * 10} × ${b}.`,
+            `Умножь единицы: ${ones} × ${b}. Сложи оба произведения.`,
+          ],
+          explanation: `${tens * 10} × ${b} = ${tens * 10 * b}, ${ones} × ${b} = ${ones * b}. Сумма ${product}.`,
+          alternativeSolutions: [`Можно сразу ${a} × ${b} = ${product}.`],
+          method: `Распределительное свойство: (десятки + единицы) × множитель.`,
+        };
+      },
+      () => {
+        const rows = random(3, 8);
+        const each = random(4, 9);
+        const product = rows * each;
+        return {
+          templateId: 'rows_times',
+          text: `На стеллаже ${rows} полок, на каждой по ${each} банок. Сколько банок всего?`,
+          answer: product,
+          hint: `Несколько одинаковых полок — умножение.`,
+          hints: [
+            `Что повторяется: число банок на одной полке.`,
+            `${rows} × ${each} = ?`,
+          ],
+          explanation: `${rows} × ${each} = ${product} банок.`,
+        };
+      },
     ],
     3: [
       () => {
@@ -214,6 +267,42 @@ export function generateMultiplicationQuestion(
           explanation: `${meters} × ${rolls} = ${total} м.`,
         };
       },
+      () => {
+        const groups = random(6, 14);
+        const each = random(3, 9);
+        const rest = random(15, 80);
+        const total = groups * each + rest;
+        return {
+          templateId: 'harvest_rest',
+          text: `С грядок собрали ${total} кг ягод. С ${groups} кустов сняли по ${each} кг. Сколько килограммов собрали с остальных кустов?`,
+          answer: rest,
+          hint: `Сначала узнай, сколько сняли с известных кустов, потом найди остаток.`,
+          hints: [
+            `С известных кустов: ${groups} × ${each}.`,
+            `Из всего урожая вычти эту часть.`,
+          ],
+          explanation: `${groups} × ${each} = ${groups * each}. ${total} − ${groups * each} = ${rest} кг.`,
+          method: `По мотивам составных задач 4 класса: произведение одинаковых частей, затем остаток.`,
+        };
+      },
+      () => {
+        const perTwo = random(4, 12);
+        const n = random(4, 12) * 2;
+        const total = (perTwo / 2) * n;
+        return {
+          templateId: 'parts_scale',
+          text: `На 2 одинаковые детали ушло ${perTwo} г металла. Сколько граммов нужно на ${n} таких же деталей?`,
+          answer: total,
+          hint: `Сначала найди расход на одну деталь, потом умножь.`,
+          hints: [
+            `На одну деталь: ${perTwo} : 2.`,
+            `Теперь умножь на ${n}.`,
+          ],
+          explanation: `${perTwo} : 2 = ${perTwo / 2} г на деталь. ${perTwo / 2} × ${n} = ${total} г.`,
+          alternativeSolutions: [`Можно ${n} : 2 = ${n / 2} пар, ${n / 2} × ${perTwo} = ${total}.`],
+          method: `По мотивам задач на пропорциональность: найди расход на одну, затем на нужное число.`,
+        };
+      },
     ],
     4: [
       () => {
@@ -270,6 +359,41 @@ export function generateMultiplicationQuestion(
             `Остаток ${extra} в ответ не входит.`,
           ],
           explanation: `${a} × ${groups} = ${a * groups}, остаток ${extra}. Полных коробок: ${groups}.`,
+        };
+      },
+      () => {
+        const packs = random(3, 8);
+        const each = random(6, 15);
+        const extra = random(2, 9);
+        const total = packs * each + extra;
+        return {
+          templateId: 'packs_plus',
+          text: `Купили ${packs} пачек по ${each} наклеек и ещё ${extra} наклеек россыпью. Сколько наклеек всего?`,
+          answer: total,
+          hint: `Сначала пачки, потом прибавь россыпь.`,
+          hints: [
+            `${packs} × ${each} — это все пачки.`,
+            `К произведению прибавь ${extra}.`,
+          ],
+          explanation: `${packs} × ${each} = ${packs * each}. ${packs * each} + ${extra} = ${total}.`,
+        };
+      },
+      () => {
+        const small = random(8, 24);
+        const times = random(3, 6);
+        const large = small * times;
+        const both = small + large;
+        return {
+          templateId: 'both_boxes',
+          text: `В маленькой коробке ${small} карандашей, в большой — в ${times} раза больше. Сколько карандашей в обеих коробках вместе?`,
+          answer: both,
+          hint: `Сначала найди большую коробку, потом сложи.`,
+          hints: [
+            `Большая: ${small} × ${times}.`,
+            `Вместе: маленькая + большая.`,
+          ],
+          explanation: `Большая ${small} × ${times} = ${large}. Вместе ${small} + ${large} = ${both}.`,
+          alternativeSolutions: [`Можно ${small} × (${times} + 1) = ${both}.`],
         };
       },
     ],
