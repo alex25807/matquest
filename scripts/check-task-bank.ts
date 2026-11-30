@@ -144,12 +144,55 @@ const NEW_TEMPLATE_IDS = [
   't4_load_items',
   't3_fifth_ha',
   't4_sotka_rect',
+  'decimal_tenths',
+  'mixed_wholes',
+  'sum_to_one',
+  'decimal_of_number',
+  'mixed_to_improper',
+  'decimal_add_tenths',
+  'decimal_hundredths_of',
+  'mixed_add_whole',
+  'improper_wholes',
+  'unlike_sum_whole',
+  'mixed_sub_wholes',
+  'decimal_how_many_tenths',
+  'right_angle_deg',
+  'triangle_p',
+  'triangle_s',
+  'circle_s',
+  'parallelogram_s',
+  'adjacent_angle',
+  'trapezoid_s',
+  'rhombus_s',
+  'box_volume',
+  'circle_p',
+  'circle_from_s',
+  'triangle_find_h',
+  'cube_volume',
+  'parallelogram_p',
+  't2_minute_hand_deg',
+  't2_hour_hand_deg',
+  't3_clock_hands',
+  't3_minute_from_12',
+  't4_hour_hand_full',
+  't4_minutes_for_deg',
+  't1_l_ml',
+  't1_n_l_ml',
+  't1_dm3_l',
+  't2_l_ml',
+  't2_ml_to_l',
+  't2_m3_dm3',
+  't3_volume_diff',
+  't3_box_cm3',
+  't3_m3_l',
+  't4_fill_cups',
+  't4_m3_plus_l',
 ];
 
 const seen = new Set<string>();
 const themes: Theme[] = ['minecraft', 'space', 'spiderman', 'dragon'];
 const tiers: Tier[] = [1, 2, 3, 4];
-const SAMPLES = 200;
+const SAMPLES = 400;
 
 function record(q: { answer: number; templateId: string; text: string; topic: TopicId; tier: Tier }): void {
   seen.add(q.templateId);
@@ -182,6 +225,20 @@ for (const tier of tiers) {
 const missingNew = NEW_TEMPLATE_IDS.filter((id) => !seen.has(id));
 if (missingNew.length) {
   errors.push(`новые templateId не выпали за ${SAMPLES} выборок на тир: ${missingNew.join(', ')}`);
+}
+
+{
+  let drill = { nextKind: 0 };
+  const cycle: number[] = [];
+  for (let i = 0; i < 8; i++) {
+    const m = generateMeasuresQuestion(1, null, drill);
+    drill = m.measures;
+    cycle.push(drill.nextKind);
+  }
+  const expected = [1, 2, 3, 0, 1, 2, 3, 0];
+  if (cycle.some((k, i) => k !== expected[i])) {
+    errors.push(`цикл величин сломан: ${cycle.join('→')}, ждали ${expected.join('→')}`);
+  }
 }
 
 console.log(`testQuestions: ${testQuestions.length} (level>=3: ${grade4Pool.length})`);

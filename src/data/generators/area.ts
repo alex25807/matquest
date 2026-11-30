@@ -40,6 +40,39 @@ export function generateAreaQuestion(
         explanation: `P = 2 × (${a} + ${b}) = ${2 * (a + b)} см.`,
       };
     },
+    () => {
+      return {
+        templateId: 'right_angle_deg',
+        text: `Сколько градусов в прямом угле?`,
+        answer: 90,
+        hint: `Прямой угол — как угол у квадрата или у буквы «Г».`,
+        hints: [
+          `Развёрнутый угол — 180°. Прямой — его половина.`,
+          `Вспомни: прямой угол обозначают маленьким квадратиком.`,
+        ],
+        explanation: `Прямой угол равен 90°.`,
+        method: `Запомни опорные углы: прямой 90°, развёрнутый 180°, полный оборот 360°.`,
+      };
+    },
+    () => {
+      const a = random(5, 12);
+      const b = random(5, 12);
+      const minC = Math.abs(a - b) + 1;
+      const maxC = a + b - 1;
+      const c = random(minC, Math.min(maxC, 16));
+      return {
+        templateId: 'triangle_p',
+        text: `Треугольник со сторонами ${a} см, ${b} см и ${c} см. Чему равен периметр (см)?`,
+        answer: a + b + c,
+        hint: `Периметр треугольника — сумма трёх сторон.`,
+        hints: [
+          `Сложи все три длины.`,
+          `${a} + ${b} + ${c}.`,
+        ],
+        explanation: `P = ${a} + ${b} + ${c} = ${a + b + c} см.`,
+        method: `Периметр многоугольника — сумма длин всех сторон.`,
+      };
+    },
   ];
 
   const tier2: TemplateFn[] = [
@@ -133,6 +166,72 @@ export function generateAreaQuestion(
         ],
         explanation: `Длина ${width} × ${times} = ${length} м. S = ${width} × ${length} = ${width * length} м².`,
         method: `По мотивам задач, где одна сторона задана через другую.`,
+      };
+    },
+    () => {
+      let base = random(4, 16);
+      let height = random(4, 14);
+      if ((base * height) % 2 !== 0) height += 1;
+      const s = (base * height) / 2;
+      return {
+        templateId: 'triangle_s',
+        text: `Треугольник с основанием ${base} см и высотой ${height} см. Площадь (см²)?`,
+        answer: s,
+        hint: `Площадь треугольника — половина произведения основания и высоты.`,
+        hints: [
+          `Сначала найди ${base} × ${height}.`,
+          `Потом раздели пополам.`,
+        ],
+        explanation: `S = (${base} × ${height}) : 2 = ${base * height} : 2 = ${s} см².`,
+        method: `S треугольника = (основание × высота) : 2. Проверь, что произведение чётное.`,
+      };
+    },
+    () => {
+      const r = random(2, 6);
+      const s = 3 * r * r;
+      return {
+        templateId: 'circle_s',
+        text: `Круг радиусом ${r} см. Площадь (см²)? Считай π ≈ 3.`,
+        answer: s,
+        hint: `Площадь круга — π × радиус × радиус.`,
+        hints: [
+          `Сначала квадрат радиуса: ${r} × ${r}.`,
+          `Затем умножь на 3.`,
+        ],
+        explanation: `S = 3 × ${r} × ${r} = 3 × ${r * r} = ${s} см².`,
+        method: `S круга = πr². В этих задачах бери π ≈ 3.`,
+      };
+    },
+    () => {
+      const base = random(6, 14);
+      const height = random(4, 12);
+      return {
+        templateId: 'parallelogram_s',
+        text: `Параллелограмм: основание ${base} см, высота к нему ${height} см. Площадь (см²)?`,
+        answer: base * height,
+        hint: `Площадь параллелограмма — основание на высоту.`,
+        hints: [
+          `Высота перпендикулярна основанию, это не косая сторона.`,
+          `S = ${base} × ${height}.`,
+        ],
+        explanation: `S = ${base} × ${height} = ${base * height} см².`,
+        method: `S параллелограмма = основание × высота.`,
+      };
+    },
+    () => {
+      const a = random(2, 8) * 10;
+      const adj = 180 - a;
+      return {
+        templateId: 'adjacent_angle',
+        text: `Два смежных угла. Один равен ${a}°. Чему равен второй (в градусах)?`,
+        answer: adj,
+        hint: `Смежные углы вместе составляют развёрнутый угол.`,
+        hints: [
+          `Развёрнутый угол — 180°.`,
+          `Второй угол: 180 − ${a}.`,
+        ],
+        explanation: `180 − ${a} = ${adj}°.`,
+        method: `Смежные углы в сумме 180°. Один известен — вычти его из 180.`,
       };
     },
   ];
@@ -261,6 +360,76 @@ export function generateAreaQuestion(
         method: `По мотивам задач на площадь участка в сотках.`,
       };
     },
+    () => {
+      let top = random(4, 10);
+      let bottom = random(top + 2, top + 10);
+      let height = random(4, 12);
+      if (((top + bottom) * height) % 2 !== 0) height += 1;
+      const s = ((top + bottom) * height) / 2;
+      return {
+        templateId: 'trapezoid_s',
+        text: `Трапеция: основания ${top} см и ${bottom} см, высота ${height} см. Площадь (см²)?`,
+        answer: s,
+        hint: `Площадь трапеции — полусумма оснований, умноженная на высоту.`,
+        hints: [
+          `Сложи основания: ${top} + ${bottom}.`,
+          `Умножь сумму на высоту и раздели пополам.`,
+        ],
+        explanation: `S = (${top} + ${bottom}) × ${height} : 2 = ${(top + bottom) * height} : 2 = ${s} см².`,
+        method: `S трапеции = (a + b) × h : 2, где a и b — основания.`,
+      };
+    },
+    () => {
+      let d1 = random(4, 16);
+      let d2 = random(6, 18);
+      if ((d1 * d2) % 2 !== 0) d2 += 1;
+      const s = (d1 * d2) / 2;
+      return {
+        templateId: 'rhombus_s',
+        text: `Ромб с диагоналями ${d1} см и ${d2} см. Площадь (см²)?`,
+        answer: s,
+        hint: `Площадь ромба — половина произведения диагоналей.`,
+        hints: [
+          `Перемножь диагонали: ${d1} × ${d2}.`,
+          `Раздели пополам.`,
+        ],
+        explanation: `S = (${d1} × ${d2}) : 2 = ${d1 * d2} : 2 = ${s} см².`,
+        method: `S ромба = (d₁ × d₂) : 2.`,
+      };
+    },
+    () => {
+      const a = random(2, 8);
+      const b = random(2, 8);
+      const c = random(2, 8);
+      return {
+        templateId: 'box_volume',
+        text: `Прямоугольный параллелепипед ${a} см × ${b} см × ${c} см. Объём (см³)?`,
+        answer: a * b * c,
+        hint: `Объём прямоугольного параллелепипеда — произведение трёх измерений.`,
+        hints: [
+          `Сначала площадь основания: ${a} × ${b}.`,
+          `Затем умножь на высоту ${c}.`,
+        ],
+        explanation: `V = ${a} × ${b} × ${c} = ${a * b * c} см³.`,
+        method: `V прямоугольного параллелепипеда = длина × ширина × высота.`,
+      };
+    },
+    () => {
+      const r = random(2, 7);
+      const p = 6 * r;
+      return {
+        templateId: 'circle_p',
+        text: `Окружность радиусом ${r} см. Длина окружности (см)? Считай π ≈ 3.`,
+        answer: p,
+        hint: `Длина окружности — 2 × π × радиус.`,
+        hints: [
+          `π ≈ 3, поэтому 2 × 3 = 6.`,
+          `Умножь 6 на радиус ${r}.`,
+        ],
+        explanation: `C = 2 × 3 × ${r} = ${p} см.`,
+        method: `Длина окружности C = 2πr. Здесь π ≈ 3, значит C = 6r.`,
+      };
+    },
   ];
 
   const tier4: TemplateFn[] = [
@@ -363,6 +532,71 @@ export function generateAreaQuestion(
         ],
         explanation: `Стороны ${2 * a} см и ${a} см. P = 2 × ${3 * a} = ${p} см.`,
         method: `По мотивам задач на составление прямоугольника из квадратов.`,
+      };
+    },
+    () => {
+      const r = [2, 3, 4, 5, 6][random(0, 4)];
+      const s = 3 * r * r;
+      return {
+        templateId: 'circle_from_s',
+        text: `Площадь круга ${s} см² (π ≈ 3). Найди радиус (см).`,
+        answer: r,
+        hint: `Из S = 3 × r × r найди r × r, потом r.`,
+        hints: [
+          `r² = ${s} : 3.`,
+          `Какое число в квадрате даёт ${s / 3}?`,
+        ],
+        explanation: `r² = ${s} : 3 = ${r * r}. r = ${r} см, потому что ${r} × ${r} = ${r * r}.`,
+        method: `Из площади круга: r² = S : π. Здесь π ≈ 3. Подбери r проверкой.`,
+      };
+    },
+    () => {
+      let base = random(6, 16);
+      if (base % 2 !== 0) base += 1;
+      const height = random(4, 12);
+      const s = (base * height) / 2;
+      return {
+        templateId: 'triangle_find_h',
+        text: `Площадь треугольника ${s} см², основание ${base} см. Высота к этому основанию (см)?`,
+        answer: height,
+        hint: `Из S = (основание × высота) : 2 вырази высоту.`,
+        hints: [
+          `Удвой площадь: ${s} × 2.`,
+          `Раздели на основание ${base}.`,
+        ],
+        explanation: `Высота = (${s} × 2) : ${base} = ${s * 2} : ${base} = ${height} см.`,
+        method: `h = 2S : a. Проверка: (a × h) : 2 снова даёт площадь.`,
+      };
+    },
+    () => {
+      const a = random(2, 6);
+      return {
+        templateId: 'cube_volume',
+        text: `Куб с ребром ${a} см. Объём (см³)?`,
+        answer: a * a * a,
+        hint: `Объём куба — ребро умножить на себя три раза.`,
+        hints: [
+          `Сначала площадь грани: ${a} × ${a}.`,
+          `Затем умножь на третье ребро ${a}.`,
+        ],
+        explanation: `V = ${a} × ${a} × ${a} = ${a * a * a} см³.`,
+        method: `V куба = a³. Это частный случай прямоугольного параллелепипеда.`,
+      };
+    },
+    () => {
+      const a = random(4, 12);
+      const b = random(3, 10);
+      return {
+        templateId: 'parallelogram_p',
+        text: `Параллелограмм со сторонами ${a} см и ${b} см. Периметр (см)?`,
+        answer: 2 * (a + b),
+        hint: `У параллелограмма противоположные стороны равны.`,
+        hints: [
+          `Две стороны по ${a} и две по ${b}.`,
+          `P = 2 × (${a} + ${b}).`,
+        ],
+        explanation: `P = 2 × (${a} + ${b}) = ${2 * (a + b)} см.`,
+        method: `Периметр параллелограмма считают как у прямоугольника: 2 × (a + b).`,
       };
     },
   ];

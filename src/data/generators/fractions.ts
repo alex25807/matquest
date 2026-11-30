@@ -9,6 +9,47 @@ function fracWords(n: number, d: number): string {
   return `${['', '', 'две', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять'][n]} ${RU_DEN_PL[d]}`;
 }
 
+function tenthsStr(tenths: number): string {
+  return `${Math.floor(tenths / 10)},${tenths % 10}`;
+}
+
+function hundredthsStr(hundredths: number): string {
+  const w = Math.floor(hundredths / 100);
+  const h = hundredths % 100;
+  return `${w},${h < 10 ? `0${h}` : h}`;
+}
+
+function mixedStr(whole: number, n: number, d: number): string {
+  return `${whole} ${n}/${d}`;
+}
+
+function gcd(a: number, b: number): number {
+  let x = Math.abs(a);
+  let y = Math.abs(b);
+  while (y !== 0) {
+    const t = y;
+    y = x % y;
+    x = t;
+  }
+  return x === 0 ? 1 : x;
+}
+
+/** Сумма n/d; если результат не целое — null. Без eval. */
+function wholeFromParts(parts: Array<[number, number]>): number | null {
+  let num = 0;
+  let den = 1;
+  for (const [n, d] of parts) {
+    if (d === 0) return null;
+    num = num * d + n * den;
+    den *= d;
+    const g = gcd(num, den);
+    num /= g;
+    den /= g;
+  }
+  if (den !== 1 || !Number.isInteger(num) || num < 0) return null;
+  return num;
+}
+
 export function generateFractionsQuestion(
   tier: Tier,
   excludeTemplateId?: string | null,
@@ -62,6 +103,55 @@ export function generateFractionsQuestion(
           `Вычти съеденные: ${d} − ${n}.`,
         ],
         explanation: `${d} − ${n} = ${left} кусков. Это ${left}/${d} пирога.`,
+      };
+    },
+    () => {
+      const tenths = random(1, 9);
+      return {
+        templateId: 'decimal_tenths',
+        text: `Число ${tenthsStr(tenths)} — это сколько десятых?`,
+        answer: tenths,
+        hint: `После запятой в первом разряде стоят десятые доли.`,
+        hints: [
+          `Десятичная дробь ${tenthsStr(tenths)} — это ${tenths} долей по одной десятой.`,
+          `Одна целая — 10 десятых. Здесь целых нет, только десятые.`,
+        ],
+        explanation: `${tenthsStr(tenths)} = ${tenths}/10, то есть ${tenths} десятых.`,
+        method: `В десятичной записи первый знак после запятой — десятые. Сколько десятых, такое и число.`,
+      };
+    },
+    () => {
+      const d = [2, 3, 4, 5][random(0, 3)];
+      const whole = random(2, 6);
+      const n = random(1, d - 1);
+      return {
+        templateId: 'mixed_wholes',
+        text: `В смешанном числе ${mixedStr(whole, n, d)} сколько целых?`,
+        answer: whole,
+        hint: `Смешанное число — это целая часть и дробная рядом.`,
+        hints: [
+          `Посмотри на число слева от дроби.`,
+          `Дробь ${n}/${d} — это ещё не целое, её не прибавляй к ответу.`,
+        ],
+        explanation: `${mixedStr(whole, n, d)} = ${whole} целых и ещё ${n}/${d}. Целых — ${whole}.`,
+        method: `В смешанном числе целое стоит слева, дробь справа. Спрашивают только целое.`,
+      };
+    },
+    () => {
+      const d = [2, 3, 4, 5][random(0, 3)];
+      const n1 = random(1, d - 1);
+      const n2 = d - n1;
+      return {
+        templateId: 'sum_to_one',
+        text: `Вычисли ${n1}/${d} + ${n2}/${d}. Сколько целых получится?`,
+        answer: 1,
+        hint: `Знаменатели одинаковые — сложи числители и сравни с целым.`,
+        hints: [
+          `Сложи верхние числа: ${n1} + ${n2}.`,
+          `Если числитель стал равен знаменателю ${d}, это одно целое.`,
+        ],
+        explanation: `${n1} + ${n2} = ${d}, значит ${d}/${d} = 1.`,
+        method: `Дроби с одним знаменателем: сложи числители. Если числитель равен знаменателю, сумма — 1.`,
       };
     },
   ];
@@ -170,6 +260,58 @@ export function generateFractionsQuestion(
         ],
         explanation: `${part} × ${d} = ${whole} га.`,
         method: `По мотивам нахождения целого по единичной доле площади.`,
+      };
+    },
+    () => {
+      const tenths = random(1, 9);
+      const whole = 10 * random(3, 12);
+      const value = (whole / 10) * tenths;
+      return {
+        templateId: 'decimal_of_number',
+        text: `Найди ${tenthsStr(tenths)} от ${whole}.`,
+        answer: value,
+        hint: `${tenthsStr(tenths)} — это ${tenths} десятых, то есть ${tenths}/10.`,
+        hints: [
+          `Сначала найди одну десятую: ${whole} : 10.`,
+          `Потом возьми таких десятых ${tenths}.`,
+        ],
+        explanation: `${whole} : 10 = ${whole / 10}. ${whole / 10} × ${tenths} = ${value}.`,
+        method: `Десятичная доля от числа: переведи её в обыкновенную (десятые) и найди долю от целого.`,
+      };
+    },
+    () => {
+      const d = [3, 4, 5, 8][random(0, 3)];
+      const whole = random(1, 4);
+      const n = random(1, d - 1);
+      const improper = whole * d + n;
+      return {
+        templateId: 'mixed_to_improper',
+        text: `Смешанное число ${mixedStr(whole, n, d)} запиши неправильной дробью. Сколько ${d === 3 ? 'третьих' : d === 4 ? 'четвёртых' : d === 5 ? 'пятых' : 'восьмых'} получится?`,
+        answer: improper,
+        hint: `Целые переведи в такие же доли, затем прибавь числитель.`,
+        hints: [
+          `В одной целой ${d} таких долей.`,
+          `${whole} целых — это ${whole} × ${d} долей, плюс ещё ${n}.`,
+        ],
+        explanation: `${whole} × ${d} = ${whole * d}. ${whole * d} + ${n} = ${improper}. Это ${improper}/${d}.`,
+        method: `Смешанное в неправильную: целые × знаменатель, плюс числитель.`,
+      };
+    },
+    () => {
+      const a = random(2, 9);
+      const b = random(1, 9);
+      const sum = a + b;
+      return {
+        templateId: 'decimal_add_tenths',
+        text: `Сложи ${tenthsStr(a)} + ${tenthsStr(b)}. Сколько десятых в сумме?`,
+        answer: sum,
+        hint: `Складывай десятые как обычные доли с знаменателем 10.`,
+        hints: [
+          `${tenthsStr(a)} — это ${a} десятых, ${tenthsStr(b)} — ${b} десятых.`,
+          `Сложи десятые: ${a} + ${b}.`,
+        ],
+        explanation: `${a}/10 + ${b}/10 = ${sum}/10. В сумме ${sum} десятых.`,
+        method: `Десятичные с одним разрядом после запятой складывай как десятые доли.`,
       };
     },
   ];
@@ -300,8 +442,67 @@ export function generateFractionsQuestion(
           `Теперь сложи старые и новые.`,
         ],
         explanation: `Уже было ${received} × 10 = ${existing}. Стало ${existing} + ${received} = ${now}.`,
-        alternativeSolutions: [`Новые — 1/10 старых, стало 11/10 старых: ${existing} × 11 : 10 = ${now}.`],
+        alternativeSolutions: [`Новые — 1/10 старых: стало 11/10 старых: ${existing} × 11 : 10 = ${now}.`],
         method: `По мотивам нахождения числа по его доле, затем сумма «было + пришло».`,
+      };
+    },
+    () => {
+      const hundredths = [25, 50, 75, 20, 40][random(0, 4)];
+      const whole = 100 * random(1, 4);
+      const value = (whole / 100) * hundredths;
+      return {
+        templateId: 'decimal_hundredths_of',
+        text: `Найди ${hundredthsStr(hundredths)} от ${whole}.`,
+        answer: value,
+        hint: `${hundredthsStr(hundredths)} — это ${hundredths} сотых, то есть ${hundredths}/100.`,
+        hints: [
+          `Одна сотая от ${whole}: ${whole} : 100.`,
+          `Таких сотых ${hundredths}.`,
+        ],
+        explanation: `${whole} : 100 = ${whole / 100}. ${whole / 100} × ${hundredths} = ${value}.`,
+        alternativeSolutions:
+          hundredths % 25 === 0
+            ? [`${hundredthsStr(hundredths)} = ${hundredths / 25}/4. ${whole} : 4 × ${hundredths / 25} = ${value}.`]
+            : undefined,
+        method: `Сотые от числа: раздели целое на 100 и умножь на число сотых.`,
+      };
+    },
+    () => {
+      const d = [2, 4, 5][random(0, 2)];
+      const n1 = random(1, d - 1);
+      const n2 = d - n1;
+      const w1 = random(1, 4);
+      const w2 = random(1, 4);
+      const sum = w1 + w2 + 1;
+      return {
+        templateId: 'mixed_add_whole',
+        text: `Вычисли ${mixedStr(w1, n1, d)} + ${mixedStr(w2, n2, d)}. Сколько целых получится?`,
+        answer: sum,
+        hint: `Сложи целые отдельно, дробные части — отдельно.`,
+        hints: [
+          `Целые: ${w1} + ${w2}.`,
+          `Дроби ${n1}/${d} + ${n2}/${d} дают ещё одно целое.`,
+        ],
+        explanation: `${w1} + ${w2} = ${w1 + w2}. ${n1}/${d} + ${n2}/${d} = 1. Всего ${sum}.`,
+        method: `Смешанные с одним знаменателем: целые к целым, дроби к дробям. Если дроби сложились в 1, прибавь её к целым.`,
+      };
+    },
+    () => {
+      const d = [2, 3, 4, 5, 6][random(0, 4)];
+      const extra = random(1, d - 1);
+      const wholes = random(2, 5);
+      const improper = wholes * d + extra;
+      return {
+        templateId: 'improper_wholes',
+        text: `В неправильной дроби ${improper}/${d} сколько целых?`,
+        answer: wholes,
+        hint: `Узнай, сколько раз знаменатель укладывается в числитель.`,
+        hints: [
+          `Раздели ${improper} на ${d} — это целые.`,
+          `Остаток ${extra} — это ещё ${extra}/${d}, его в ответ не пиши.`,
+        ],
+        explanation: `${improper} : ${d} = ${wholes} (остаток ${extra}). Целых ${wholes}.`,
+        method: `Неправильную дробь в смешанное: числитель раздели на знаменатель, неполное частное — целые.`,
       };
     },
   ];
@@ -427,6 +628,82 @@ export function generateFractionsQuestion(
         ],
         explanation: `${a} + ${b} + ${e} = ${a + b + e}. Окуней ${c.w} − ${a + b + e} = ${rest}.`,
         method: `По мотивам задач на несколько долей одного целого: сумма известных долей, затем остаток.`,
+      };
+    },
+    () => {
+      const cases: Array<Array<[number, number]>> = [
+        [[1, 2], [1, 3], [1, 6]],
+        [[1, 4], [1, 2], [1, 4]],
+        [[1, 3], [1, 2], [1, 6]],
+        [[3, 4], [1, 6], [1, 12]],
+        [[2, 3], [1, 4], [1, 12]],
+        [[1, 2], [2, 5], [1, 10]],
+        [[3, 8], [1, 2], [1, 8]],
+        [[1, 2], [1, 3], [7, 6]],
+        [[2, 3], [5, 6], [1, 2]],
+      ];
+      const valid = cases
+        .map((parts) => ({ parts, sum: wholeFromParts(parts) }))
+        .filter((c): c is { parts: Array<[number, number]>; sum: number } => c.sum !== null);
+      const c = valid[random(0, valid.length - 1)] ?? { parts: [[1, 2], [1, 2]] as Array<[number, number]>, sum: 1 };
+      const expr = c.parts.map(([n, d]) => `${n}/${d}`).join(' + ');
+      return {
+        templateId: 'unlike_sum_whole',
+        text: `Вычисли ${expr}. Сколько целых получится?`,
+        answer: c.sum,
+        hint: `Приведи дроби к общему знаменателю, сложи числители и посмотри, сколько целых вышло.`,
+        hints: [
+          `Найди общее нижнее число для всех знаменателей.`,
+          `После сложения раздели числитель на знаменатель — столько целых.`,
+        ],
+        explanation: `${expr} = ${c.sum}.`,
+        method: `Разные знаменатели: общее кратное, новые числители, сумма. Если числитель делится на знаменатель, ответ — целое.`,
+      };
+    },
+    () => {
+      const d = [3, 4, 5, 8][random(0, 3)];
+      const w1 = random(2, 5);
+      const n1 = random(1, d - 1);
+      const w2 = random(1, w1 - 1);
+      const n2 = random(0, n1 - 1);
+      const leftNum = w1 * d + n1 - (w2 * d + n2);
+      const leftWhole = Math.floor(leftNum / d);
+      const leftFrac = leftNum % d;
+      const answer = leftWhole;
+      const right =
+        n2 === 0 ? `${w2}` : mixedStr(w2, n2, d);
+      const leftMix = n1 === 0 ? `${w1}` : mixedStr(w1, n1, d);
+      return {
+        templateId: 'mixed_sub_wholes',
+        text:
+          leftFrac === 0
+            ? `Вычисли ${leftMix} − ${right}. Сколько получится?`
+            : `Вычисли ${leftMix} − ${right}. Сколько целых в результате?`,
+        answer,
+        hint: `Переведи оба числа в доли со знаменателем ${d}, вычти, потом снова выдели целые.`,
+        hints: [
+          `${leftMix} — это ${(w1 * d + n1)}/${d}.`,
+          `Вычти ${(w2 * d + n2)}/${d} и посмотри, сколько раз ${d} укладывается в остаток.`,
+        ],
+        explanation: `${w1 * d + n1}/${d} − ${w2 * d + n2}/${d} = ${leftNum}/${d} = ${
+          leftFrac === 0 ? `${leftWhole}` : mixedStr(leftWhole, leftFrac, d)
+        }. Целых ${answer}.`,
+        method: `Вычитание смешанных: к одному знаменателю, вычти числители, целые — неполное частное.`,
+      };
+    },
+    () => {
+      const tenths = [15, 25, 35, 45, 16, 24, 32][random(0, 6)];
+      return {
+        templateId: 'decimal_how_many_tenths',
+        text: `Сколько десятых в числе ${tenthsStr(tenths)}?`,
+        answer: tenths,
+        hint: `Переведи всё число в десятые: целые тоже станут десятыми.`,
+        hints: [
+          `В одной целой 10 десятых.`,
+          `${Math.floor(tenths / 10)} целых — это ${Math.floor(tenths / 10) * 10} десятых, плюс ещё ${tenths % 10}.`,
+        ],
+        explanation: `${tenthsStr(tenths)} = ${tenths}/10. Десятых ${tenths}.`,
+        method: `Чтобы узнать, сколько десятых в десятичной, сдвинь запятую на один знак вправо.`,
       };
     },
   ];
