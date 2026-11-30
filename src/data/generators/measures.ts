@@ -283,6 +283,16 @@ function timeTemplates(tier: Tier): TemplateFn[] {
           `${weeks} × 7 + ${extra} = ${weeks * 7 + extra} сут.`
         );
       },
+      () => {
+        const n = random(2, 9);
+        return item(
+          't3_years_to_centuries',
+          `Сколько веков составляют ${n * 100} лет?`,
+          n,
+          ['Сколько лет в одном веке?', 'Раздели годы на 100.'],
+          `${n * 100} : 100 = ${n} ${n === 1 ? 'век' : n < 5 ? 'века' : 'веков'}.`
+        );
+      },
     ];
   }
 
@@ -323,6 +333,20 @@ function timeTemplates(tier: Tier): TemplateFn[] {
         total,
         ['Сложи все уроки, потом все перемены между ними.', 'Перемен на одну меньше, чем уроков.'],
         `${n} × ${lesson} + ${n - 1} × ${breakMin} = ${total} мин.`
+      );
+    },
+    () => {
+      const days1 = random(5, 10);
+      const rate = random(2, 6);
+      const days2 = random(days1 + 2, days1 + 8);
+      const total1 = rate * days1;
+      const total2 = rate * days2;
+      return item(
+        't4_daily_kg_days',
+        `За ${days1} сут израсходовали ${total1} кг масла. На сколько суток при той же норме хватит ${total2} кг?`,
+        days2,
+        ['Сначала найди расход за одни сутки.', 'Потом новое количество раздели на эту норму.'],
+        `${total1} : ${days1} = ${rate} кг в сутки. ${total2} : ${rate} = ${days2} сут.`
       );
     },
   ];
@@ -509,6 +533,18 @@ function lengthTemplates(tier: Tier): TemplateFn[] {
           `${m} × 10 + ${dm} = ${m * 10 + dm} дм.`
         );
       },
+      () => {
+        const a = random(2, 6) * 50;
+        const b = random(2, 6) * 50;
+        const rest = 1000 - a - b;
+        return item(
+          't3_two_stops',
+          `Между остановками 1 км. Один автобус проехал от своей остановки ${a} м навстречу другому, второй — ${b} м. Сколько метров ещё между автобусами?`,
+          rest,
+          ['Сначала переведи километр в метры.', 'Из 1000 м вычти оба уже пройденных пути.'],
+          `1 км = 1000 м. 1000 − ${a} − ${b} = ${rest} м.`
+        );
+      },
     ];
   }
 
@@ -545,6 +581,17 @@ function lengthTemplates(tier: Tier): TemplateFn[] {
         a + b,
         ['Переведи обе ленты в сантиметры.', 'Сложи длины.'],
         `${a} + ${b} = ${a + b} см.`
+      );
+    },
+    () => {
+      const cm = random(8, 18);
+      const mm = random(1, 9);
+      return item(
+        't4_cm_mm_side',
+        `Сторона треугольника ${cm} см ${mm} мм. Сколько это миллиметров?`,
+        cm * 10 + mm,
+        ['Сколько миллиметров в одном сантиметре?', 'Переведи сантиметры и прибавь оставшиеся миллиметры.'],
+        `${cm} × 10 + ${mm} = ${cm * 10 + mm} мм.`
       );
     },
   ];
@@ -706,6 +753,19 @@ function massTemplates(tier: Tier): TemplateFn[] {
           `${t} т = ${t * 1000} кг. ${t * 1000} − ${kg} = ${t * 1000 - kg} кг.`
         );
       },
+      () => {
+        const haveT = random(1, 3);
+        const haveKg = random(1, 8) * 50;
+        const target = haveT + random(1, 2);
+        const need = target * 1000 - (haveT * 1000 + haveKg);
+        return item(
+          't3_to_tonnes',
+          `Уже насыпали ${haveT} т ${haveKg} кг. Сколько килограммов ещё нужно, чтобы получилось ${target} т?`,
+          need,
+          ['Переведи цель и уже насыпанное в килограммы.', 'Из цели вычти то, что уже есть.'],
+          `${target} т = ${target * 1000} кг, уже есть ${haveT * 1000 + haveKg} кг. Нужно ещё ${need} кг.`
+        );
+      },
     ];
   }
 
@@ -747,6 +807,18 @@ function massTemplates(tier: Tier): TemplateFn[] {
         trips,
         ['Сначала найди, сколько тонн увозят все машины за один рейс.', 'Раздели урожай на эту массу.'],
         `За рейс ${trucks} × ${perTrip} = ${trucks * perTrip} т. ${harvest} : ${trucks * perTrip} = ${trips}.`
+      );
+    },
+    () => {
+      const tonnes = [2, 3, 4, 5][random(0, 3)];
+      const grams = [200, 250, 400, 500][random(0, 3)];
+      const count = (tonnes * 1000 * 1000) / grams;
+      return item(
+        't4_load_items',
+        `Грузоподъёмность машины ${tonnes} т. Сколько одинаковых пачек по ${grams} г можно увезти за один рейс?`,
+        count,
+        ['Сначала переведи тонны в граммы.', 'Потом раздели на массу одной пачки.'],
+        `${tonnes} т = ${tonnes * 1000000} г. ${tonnes * 1000000} : ${grams} = ${count}.`
       );
     },
   ];
@@ -908,6 +980,18 @@ function areaTemplates(tier: Tier): TemplateFn[] {
           `1 сотка = 100 м². ${n} × 100 = ${n * 100} м².`
         );
       },
+      () => {
+        const d = [3, 4, 5][random(0, 2)];
+        const part = random(2, 8);
+        const whole = part * d;
+        return item(
+          't3_fifth_ha',
+          `Одна ${d === 3 ? 'третья' : d === 4 ? 'четвёртая' : 'пятая'} часть поля равна ${part} га. Сколько гектаров во всём поле?`,
+          whole,
+          ['Известна одна доля площади.', `Целое состоит из ${d} таких долей.`],
+          `${part} × ${d} = ${whole} га.`
+        );
+      },
     ];
   }
 
@@ -952,6 +1036,18 @@ function areaTemplates(tier: Tier): TemplateFn[] {
         each,
         ['Сначала переведи гектары в квадратные метры.', 'Потом раздели на число равных частей.'],
         `${ha} га = ${ha * 10000} м². ${ha * 10000} : ${parts} = ${each} м².`
+      );
+    },
+    () => {
+      const a = random(2, 8) * 10;
+      const b = random(2, 8) * 10;
+      const sotka = (a * b) / 100;
+      return item(
+        't4_sotka_rect',
+        `Прямоугольный участок ${a} м на ${b} м. Сколько соток он занимает?`,
+        sotka,
+        ['Сначала найди площадь в квадратных метрах.', '1 сотка = 100 м². Раздели на 100.'],
+        `${a} × ${b} = ${a * b} м². ${a * b} : 100 = ${sotka} соток.`
       );
     },
   ];

@@ -58,6 +58,24 @@ export function generateDivisionQuestion(
         explanation: `${total} : ${perPack} = ${packs} пачек.`,
       };
     },
+    () => {
+      const apples = random(12, 28);
+      const plums = random(6, 16);
+      const cherries = random(8, 22);
+      const total = apples + plums + cherries;
+      return {
+        templateId: 'plant_rest',
+        text: `В саду посадили ${apples} яблонь, ${plums} слив и несколько вишен. Всего деревьев ${total}. Сколько посадили вишен?`,
+        answer: cherries,
+        hint: `Из общего числа вычти уже известные деревья.`,
+        hints: [
+          `Яблони и сливы вместе: ${apples} + ${plums}.`,
+          `Вишни — это остаток: ${total} минус эта сумма.`,
+        ],
+        explanation: `${apples} + ${plums} = ${apples + plums}. ${total} − ${apples + plums} = ${cherries}.`,
+        method: `По мотивам задач на остаток: целое минус известные части.`,
+      };
+    },
   ];
 
   const tier2: TemplateFn[] = [
@@ -253,6 +271,63 @@ export function generateDivisionQuestion(
         explanation: `${count} × ${price} = ${spent}. ${had} − ${spent} = ${left} рублей.`,
       };
     },
+    () => {
+      const car = random(18, 36);
+      const less = random(6, 14);
+      const trailer = car - less;
+      const unused = random(40, 90);
+      const total = car + trailer + unused;
+      return {
+        templateId: 'unused_kit',
+        text: `В наборе ${total} деталей. На модель ушло ${car} деталей, а на прицеп — на ${less} меньше. Сколько деталей осталось неиспользованными?`,
+        answer: unused,
+        hint: `Сначала найди расход на прицеп, потом вычти оба расхода из всего набора.`,
+        hints: [
+          `На прицеп: ${car} − ${less}.`,
+          `Неиспользованные = ${total} − модель − прицеп.`,
+        ],
+        explanation: `Прицеп ${car} − ${less} = ${trailer}. Израсходовали ${car + trailer}. Осталось ${total} − ${car + trailer} = ${unused}.`,
+        method: `По мотивам составных задач: «на сколько меньше», затем остаток.`,
+      };
+    },
+    () => {
+      const perBox = random(3, 8);
+      const leftoverBoxes = random(2, 5);
+      const sold = random(3, 9);
+      const remainingKg = leftoverBoxes * perBox;
+      const totalBoxes = sold + leftoverBoxes;
+      return {
+        templateId: 'sold_boxes',
+        text: `Было ${totalBoxes} ящиков по ${perBox} кг. После продажи осталось ${remainingKg} кг. Сколько ящиков продали?`,
+        answer: sold,
+        hint: `Сначала узнай, сколько ящиков осталось, потом вычти из исходного числа.`,
+        hints: [
+          `Оставшиеся ящики: ${remainingKg} : ${perBox}.`,
+          `Проданные = было − осталось.`,
+        ],
+        explanation: `Осталось ${remainingKg} : ${perBox} = ${leftoverBoxes} ящ. Продали ${totalBoxes} − ${leftoverBoxes} = ${sold}.`,
+        method: `По мотивам задач на фасовку: массу остатка переведи в число ящиков.`,
+      };
+    },
+    () => {
+      const days1 = random(5, 10);
+      const rate = random(2, 6);
+      const days2 = random(days1 + 2, days1 + 8);
+      const total1 = rate * days1;
+      const total2 = rate * days2;
+      return {
+        templateId: 'daily_norm_days',
+        text: `За ${days1} ${daysWord(days1)} израсходовали ${total1} кг крупы. На сколько дней при той же норме хватит ${total2} кг?`,
+        answer: days2,
+        hint: `Сначала найди расход за один день, потом новое число дней.`,
+        hints: [
+          `Дневная норма: ${total1} : ${days1}.`,
+          `Теперь ${total2} раздели на эту норму.`,
+        ],
+        explanation: `${total1} : ${days1} = ${rate} кг в день. ${total2} : ${rate} = ${days2} дн.`,
+        method: `По мотивам задач на постоянную дневную норму: сначала единица времени, затем новое количество.`,
+      };
+    },
   ];
 
   const tier4: TemplateFn[] = [
@@ -417,6 +492,55 @@ export function generateDivisionQuestion(
         ],
         explanation: `За день вместе 1/${a} + 1/${b} = ${a + b}/${a * b}. Тогда вся работа за ${together} дн.`,
         method: `По мотивам задач на совместную работу: сложение производительностей. Ответ подобран целым.`,
+      };
+    },
+    () => {
+      const pairs: Array<[number, number]> = [
+        [20, 30],
+        [12, 6],
+        [15, 10],
+        [18, 9],
+        [8, 24],
+        [16, 48],
+      ];
+      const [bigTrips, smallTrips] = pairs[random(0, pairs.length - 1)];
+      const k = random(2, 4);
+      const cargo = k * bigTrips * smallTrips;
+      const bigPer = cargo / bigTrips;
+      const smallPer = cargo / smallTrips;
+      const together = cargo / (bigPer + smallPer);
+      return {
+        templateId: 'together_hauls',
+        text: `На стройку нужно привезти ${cargo} т кирпича. Большой самосвал вывезет этот груз за ${bigTrips} рейсов, меньший — за ${smallTrips}. За сколько рейсов они вывезут груз вместе?`,
+        answer: together,
+        hint: `Найди, сколько тонн везёт каждый за рейс, сложи производительности и раздели груз.`,
+        hints: [
+          `Большой за рейс: ${cargo} : ${bigTrips} т, меньший: ${cargo} : ${smallTrips} т.`,
+          `Вместе за рейс — сумма. Груз раздели на эту сумму.`,
+        ],
+        explanation: `За рейс ${bigPer} + ${smallPer} = ${bigPer + smallPer} т. ${cargo} : ${bigPer + smallPer} = ${together}.`,
+        method: `По мотивам задач на совместную перевозку: сложение производительностей рейса.`,
+      };
+    },
+    () => {
+      const extraH = random(2, 8);
+      const h2 = random(4, 10) * extraH;
+      const h1 = h2 + extraH;
+      const rate = random(6, 14);
+      const extra = rate * extraH;
+      const first = rate * h1;
+      return {
+        templateId: 'two_machines_fuel',
+        text: `На одном станке работали ${h1} ч, на другом — ${h2} ч. Расход горючего в час одинаковый, на первом израсходовали на ${extra} л больше. Сколько литров израсходовали на первом станке?`,
+        answer: first,
+        hint: `Разница часов даёт разницу литров. Отсюда расход за час.`,
+        hints: [
+          `Первый работал на ${extraH} ч дольше. За эти часы как раз ${extra} л.`,
+          `Расход в час: ${extra} : ${extraH}. Умножь на ${h1}.`,
+        ],
+        explanation: `За час ${extra} : ${extraH} = ${rate} л. На первом: ${rate} × ${h1} = ${first} л.`,
+        alternativeSolutions: [`На втором ${rate} × ${h2} = ${rate * h2} л. Первый: ${rate * h2} + ${extra} = ${first}.`],
+        method: `По мотивам задач на одинаковый расход: разность величин делят на разность времени.`,
       };
     },
   ];

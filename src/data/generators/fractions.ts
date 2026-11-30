@@ -155,6 +155,23 @@ export function generateFractionsQuestion(
         explanation: `60 : ${d} = ${minutes / d}. ${minutes / d} × ${n} = ${value} мин.`,
       };
     },
+    () => {
+      const d = [3, 4, 5][random(0, 2)];
+      const part = random(2, 9);
+      const whole = part * d;
+      return {
+        templateId: 'whole_from_unit_named',
+        text: `Одна ${d === 3 ? 'третья' : d === 4 ? 'четвёртая' : 'пятая'} часть поля равна ${part} га. Какова площадь всего поля (га)?`,
+        answer: whole,
+        hint: `Известна одна доля — целое состоит из ${d} таких долей.`,
+        hints: [
+          `1/${d} поля — это ${part} га.`,
+          `Целое: ${part} × ${d}.`,
+        ],
+        explanation: `${part} × ${d} = ${whole} га.`,
+        method: `По мотивам нахождения целого по единичной доле площади.`,
+      };
+    },
   ];
 
   const tier3: TemplateFn[] = [
@@ -250,6 +267,43 @@ export function generateFractionsQuestion(
         alternativeSolutions: [`Осталось ${d - n}/${d}: ${part} × ${d - n} = ${rest}.`],
       };
     },
+    () => {
+      const rolls = random(2, 6) * 2;
+      const each = random(2, 8) * 2;
+      const total = rolls * each;
+      const left = total / 4;
+      return {
+        templateId: 'used_three_quarters_left',
+        text: `Купили ${rolls} одинаковых рулонов обоев по ${each} м. Израсходовали три четверти купленной длины. Сколько метров обоев осталось?`,
+        answer: left,
+        hint: `Сначала вся длина, потом оставшаяся четверть.`,
+        hints: [
+          `Всего метров: ${rolls} × ${each}.`,
+          `Израсходовали 3/4, значит осталась 1/4.`,
+        ],
+        explanation: `Всего ${total} м. Осталась 1/4: ${total} : 4 = ${left} м.`,
+        alternativeSolutions: [`3/4 от ${total} = ${total - left} м израсходовали. ${total} − ${total - left} = ${left}.`],
+        method: `По мотивам задач на долю от именованной величины: сначала целое, затем оставшаяся доля.`,
+      };
+    },
+    () => {
+      const received = random(4, 12) * 10;
+      const existing = received * 10;
+      const now = existing + received;
+      return {
+        templateId: 'tenth_plus_new',
+        text: `В библиотеку поступило ${received} новых книг — это одна десятая часть тех, что уже стояли на полках. Сколько книг стало в библиотеке после поступления?`,
+        answer: now,
+        hint: `Сначала найди, сколько книг уже было, потом прибавь новые.`,
+        hints: [
+          `Если ${received} — это 1/10, то все старые книги: ${received} × 10.`,
+          `Теперь сложи старые и новые.`,
+        ],
+        explanation: `Уже было ${received} × 10 = ${existing}. Стало ${existing} + ${received} = ${now}.`,
+        alternativeSolutions: [`Новые — 1/10 старых, стало 11/10 старых: ${existing} × 11 : 10 = ${now}.`],
+        method: `По мотивам нахождения числа по его доле, затем сумма «было + пришло».`,
+      };
+    },
   ];
 
   const tier4: TemplateFn[] = [
@@ -328,6 +382,51 @@ export function generateFractionsQuestion(
         ],
         explanation: `Одна доля ${part}, всего долей ${d}. Число ${part} × ${d} = ${whole}.`,
         alternativeSolutions: [`Если осталась 1/${d}, то отдали ${(d - 1)}/${d} = ${rest}, но спрашивают целое.`],
+      };
+    },
+    () => {
+      const cheap = random(6, 18) * 4;
+      const expensive = cheap * 3;
+      const sum = cheap + expensive;
+      return {
+        templateId: 'two_prices_third',
+        text: `За две книги заплатили ${sum} рублей. Цена одной составляет треть цены другой. Сколько рублей стоит более дорогая книга?`,
+        answer: expensive,
+        hint: `Дешёвая — одна доля, дорогая — три такие же доли. Всего четыре доли.`,
+        hints: [
+          `Раздели сумму на 4 равные части.`,
+          `Дорогая — три такие части.`,
+        ],
+        explanation: `${sum} : 4 = ${cheap} — дешёвая. Дорогая ${cheap} × 3 = ${expensive}.`,
+        alternativeSolutions: [`Проверка: ${cheap} + ${expensive} = ${sum}, и ${cheap} × 3 = ${expensive}.`],
+        method: `По мотивам задач на части цены: целое из четырёх долей, дорогая — три доли.`,
+      };
+    },
+    () => {
+      const cases: Array<{ w: number; d: [number, number, number] }> = [
+        { w: 30, d: [6, 3, 5] },
+        { w: 60, d: [4, 5, 6] },
+        { w: 60, d: [3, 4, 5] },
+        { w: 120, d: [4, 5, 6] },
+        { w: 48, d: [3, 4, 8] },
+        { w: 90, d: [2, 5, 9] },
+      ];
+      const c = cases[random(0, cases.length - 1)];
+      const a = c.w / c.d[0];
+      const b = c.w / c.d[1];
+      const e = c.w / c.d[2];
+      const rest = c.w - a - b - e;
+      return {
+        templateId: 'three_shares_rest',
+        text: `Поймали ${c.w} рыб. ${1}/${c.d[0]} — ерши, ${1}/${c.d[1]} — караси, ${1}/${c.d[2]} — щуки, остальные — окуни. Сколько окуней?`,
+        answer: rest,
+        hint: `Найди каждую названную часть и вычти их из улова.`,
+        hints: [
+          `Ерши ${c.w} : ${c.d[0]}, караси ${c.w} : ${c.d[1]}, щуки ${c.w} : ${c.d[2]}.`,
+          `Окуни — остаток.`,
+        ],
+        explanation: `${a} + ${b} + ${e} = ${a + b + e}. Окуней ${c.w} − ${a + b + e} = ${rest}.`,
+        method: `По мотивам задач на несколько долей одного целого: сумма известных долей, затем остаток.`,
       };
     },
   ];

@@ -1,5 +1,5 @@
 import { AdaptiveQuestion, Theme, Tier } from '../../types';
-import { pickTemplate, random, TemplateFn, withMeta, worldFlavor } from './common';
+import { pickTemplate, random, TemplateFn, timesRaz, withMeta, worldFlavor } from './common';
 
 export function generateAreaQuestion(
   tier: Tier,
@@ -118,6 +118,23 @@ export function generateAreaQuestion(
         explanation: `P = 2 × (${a} + ${b}) = ${2 * (a + b)} дм.`,
       };
     },
+    () => {
+      const width = random(4, 12);
+      const times = random(2, 5);
+      const length = width * times;
+      return {
+        templateId: 'rect_times_side',
+        text: `Ширина прямоугольника ${width} м, длина в ${times} ${timesRaz(times)} больше ширины. Чему равна площадь (м²)?`,
+        answer: width * length,
+        hint: `Сначала найди длину, потом площадь.`,
+        hints: [
+          `Длина: ${width} × ${times}.`,
+          `S = ширина × длина.`,
+        ],
+        explanation: `Длина ${width} × ${times} = ${length} м. S = ${width} × ${length} = ${width * length} м².`,
+        method: `По мотивам задач, где одна сторона задана через другую.`,
+      };
+    },
   ];
 
   const tier3: TemplateFn[] = [
@@ -209,6 +226,41 @@ export function generateAreaQuestion(
         explanation: `Снаружи ${outer * outer} м², клумба ${inner * inner} м². Дорожка ${frame} м².`,
       };
     },
+    () => {
+      const room = random(6, 14);
+      const extra = random(4, 12);
+      const hall = room * 2 + extra;
+      return {
+        templateId: 'rooms_chain',
+        text: `Площадь детской ${room} м², спальни — в 2 раза больше. Зал на ${extra} м² больше спальни. Какова площадь зала (м²)?`,
+        answer: hall,
+        hint: `Иди по цепочке: сначала спальня, потом зал.`,
+        hints: [
+          `Спальня: ${room} × 2.`,
+          `Зал: спальня + ${extra}.`,
+        ],
+        explanation: `Спальня ${room * 2} м². Зал ${room * 2} + ${extra} = ${hall} м².`,
+        method: `По мотивам составных задач на площади комнат: два шага подряд.`,
+      };
+    },
+    () => {
+      const w = random(2, 8) * 10;
+      const times = random(2, 4);
+      const length = w * times;
+      const sotka = (w * length) / 100;
+      return {
+        templateId: 'sotka_garden',
+        text: `Прямоугольный сад: ширина ${w} м, длина в ${times} ${timesRaz(times)} больше ширины. Сколько соток занимает сад?`,
+        answer: sotka,
+        hint: `Сначала площадь в квадратных метрах, потом переведи в сотки: 1 сотка = 100 м².`,
+        hints: [
+          `Длина ${w} × ${times} = ${length} м. Площадь ${w} × ${length} м².`,
+          `Раздели квадратные метры на 100.`,
+        ],
+        explanation: `S = ${w} × ${length} = ${w * length} м². ${w * length} : 100 = ${sotka} соток.`,
+        method: `По мотивам задач на площадь участка в сотках.`,
+      };
+    },
   ];
 
   const tier4: TemplateFn[] = [
@@ -295,6 +347,22 @@ export function generateAreaQuestion(
         ],
         explanation: `${a} : ${k} = ${n}, ${b} : ${k} = ${m}. ${n} × ${m} = ${count}.`,
         alternativeSolutions: [`Площадь прямоугольника ${a * b}, площадь квадрата ${k * k}. ${a * b} : ${k * k} = ${count}.`],
+      };
+    },
+    () => {
+      const a = random(3, 10);
+      const p = 6 * a;
+      return {
+        templateId: 'two_squares_rect',
+        text: `Из двух одинаковых квадратов со стороной ${a} см сложили прямоугольник. Чему равен периметр этого прямоугольника (см)?`,
+        answer: p,
+        hint: `Прямоугольник получится со сторонами ${a} см и ${2 * a} см.`,
+        hints: [
+          `Длина — две стороны квадрата: ${2 * a} см, ширина — ${a} см.`,
+          `P = 2 × (${2 * a} + ${a}).`,
+        ],
+        explanation: `Стороны ${2 * a} см и ${a} см. P = 2 × ${3 * a} = ${p} см.`,
+        method: `По мотивам задач на составление прямоугольника из квадратов.`,
       };
     },
   ];
