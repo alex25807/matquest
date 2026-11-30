@@ -1,5 +1,5 @@
 import { AdaptiveQuestion, TableDrillState, Theme, Tier } from '../../types';
-import { capFirst, CHESTS, pickTemplate, random, ruCount, TemplateFn, withMeta, worldFlavor } from './common';
+import { capFirst, CHESTS, daysWord, pickTemplate, random, ruCount, TemplateFn, timesRaz, withMeta, worldFlavor } from './common';
 
 export function nextSequentialPair(state?: TableDrillState | null): {
   a: number;
@@ -193,6 +193,41 @@ export function generateMultiplicationQuestion(
             `${rows} × ${each} = ?`,
           ],
           explanation: `${rows} × ${each} = ${product} банок.`,
+        };
+      },
+      () => {
+        const white = random(8, 24);
+        const times = random(3, 7);
+        const extra = white * (times - 1);
+        return {
+          templateId: 'times_more_diff',
+          text: `Купили ${white} кг белой краски, а синей — в ${times} ${timesRaz(times)} больше. На сколько килограммов синей краски больше, чем белой?`,
+          answer: extra,
+          hint: `«В несколько раз больше» — это умножение. «На сколько больше» — потом вычитание.`,
+          hints: [
+            `Сначала найди, сколько килограммов синей краски: ${white} × ${times}.`,
+            `Из синей вычти белую. Можно сразу ${white} × (${times} − 1).`,
+          ],
+          explanation: `Синей ${white} × ${times} = ${white * times} кг. Больше на ${white * times} − ${white} = ${extra} кг.`,
+          alternativeSolutions: [`Разница: ${white} × ${times - 1} = ${extra} кг.`],
+          method: `По мотивам составных задач 4 класса: сначала «во сколько раз», затем «на сколько».`,
+        };
+      },
+      () => {
+        const width = random(3, 9);
+        const times = random(2, 5);
+        const extra = width * (times - 1);
+        return {
+          templateId: 'width_times_extra',
+          text: `Ширина прямоугольника ${width} см, а длина в ${times} ${timesRaz(times)} больше ширины. На сколько сантиметров длина больше ширины?`,
+          answer: extra,
+          hint: `Найди длину умножением, потом сравни со шириной.`,
+          hints: [
+            `Длина: ${width} × ${times}.`,
+            `Из длины вычти ширину.`,
+          ],
+          explanation: `Длина ${width} × ${times} = ${width * times} см. Больше на ${width * times} − ${width} = ${extra} см.`,
+          alternativeSolutions: [`Можно ${width} × ${times - 1} = ${extra}.`],
         };
       },
     ],
@@ -394,6 +429,26 @@ export function generateMultiplicationQuestion(
           ],
           explanation: `Большая ${small} × ${times} = ${large}. Вместе ${small} + ${large} = ${both}.`,
           alternativeSolutions: [`Можно ${small} × (${times} + 1) = ${both}.`],
+        };
+      },
+      () => {
+        const firstDays = random(3, 6);
+        const firstRate = random(12, 22);
+        const laterRate = firstRate + random(2, 8);
+        const laterDays = random(2, 5);
+        const pages = firstRate * firstDays + laterRate * laterDays;
+        const totalDays = firstDays + laterDays;
+        return {
+          templateId: 'two_pace_book',
+          text: `В повести ${pages} страниц. Сначала читали ${firstDays} ${daysWord(firstDays)} по ${firstRate} страниц, потом по ${laterRate} страниц в день. За сколько дней прочитали всю повесть?`,
+          answer: totalDays,
+          hint: `Сначала узнай, сколько страниц прочитали в начале, потом сколько дней ушло на остаток.`,
+          hints: [
+            `В начале: ${firstRate} × ${firstDays}.`,
+            `Остаток раздели на ${laterRate}. Потом сложи дни.`,
+          ],
+          explanation: `Сначала ${firstRate} × ${firstDays} = ${firstRate * firstDays} стр. Осталось ${pages - firstRate * firstDays}. Ещё ${laterDays} дн. Всего ${totalDays} дн.`,
+          method: `По мотивам задач на чтение с двумя нормами: две части пути, затем сумма дней.`,
         };
       },
     ],

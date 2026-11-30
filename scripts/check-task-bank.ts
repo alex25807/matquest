@@ -113,12 +113,43 @@ const NEW_TEMPLATE_IDS = [
   't4_trucks',
   't3_n_sotka',
   't4_ha_split',
+  'times_more_diff',
+  'width_times_extra',
+  'two_pace_book',
+  'plant_rest',
+  'unused_kit',
+  'sold_boxes',
+  'daily_norm_days',
+  'together_hauls',
+  'two_machines_fuel',
+  'speed_diff_same',
+  'opposite_find_t',
+  'meet_min',
+  'meet_ratio',
+  'heli_times_car',
+  'whole_from_unit_named',
+  'used_three_quarters_left',
+  'tenth_plus_new',
+  'two_prices_third',
+  'three_shares_rest',
+  'rect_times_side',
+  'rooms_chain',
+  'sotka_garden',
+  'two_squares_rect',
+  't3_years_to_centuries',
+  't4_daily_kg_days',
+  't3_two_stops',
+  't4_cm_mm_side',
+  't3_to_tonnes',
+  't4_load_items',
+  't3_fifth_ha',
+  't4_sotka_rect',
 ];
 
 const seen = new Set<string>();
 const themes: Theme[] = ['minecraft', 'space', 'spiderman', 'dragon'];
 const tiers: Tier[] = [1, 2, 3, 4];
-const SAMPLES = 80;
+const SAMPLES = 200;
 
 function record(q: { answer: number; templateId: string; text: string; topic: TopicId; tier: Tier }): void {
   seen.add(q.templateId);

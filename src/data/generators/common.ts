@@ -19,6 +19,14 @@ export const hoursWord = (n: number): string => {
   return 'часов';
 };
 
+/** «в 3 раза», «в 5 раз». */
+export const timesRaz = (n: number): string => {
+  const n10 = Math.abs(n) % 10;
+  const n100 = Math.abs(n) % 100;
+  if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return 'раза';
+  return 'раз';
+};
+
 export interface NounForms {
   one: string;
   few: string;

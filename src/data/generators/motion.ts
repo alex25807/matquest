@@ -1,5 +1,5 @@
 import { AdaptiveQuestion, Theme, Tier } from '../../types';
-import { hoursWord, pickTemplate, random, TemplateFn, withMeta, worldFlavor } from './common';
+import { hoursWord, pickTemplate, random, TemplateFn, timesRaz, withMeta, worldFlavor } from './common';
 
 export function generateMotionQuestion(
   tier: Tier,
@@ -149,6 +149,32 @@ export function generateMotionQuestion(
         method: `По мотивам задач на два участка пути: найди второй день, затем сумму.`,
       };
     },
+    () => {
+      const cases: Array<[number, number, number]> = [
+        [180, 2, 3],
+        [120, 2, 3],
+        [240, 2, 4],
+        [90, 2, 3],
+        [150, 2, 3],
+        [240, 3, 4],
+        [60, 2, 3],
+      ];
+      const [s, tFast, tSlow] = cases[random(0, cases.length - 1)];
+      const vFast = s / tFast;
+      const vSlow = s / tSlow;
+      return {
+        templateId: 'speed_diff_same',
+        text: `Один автомобиль проехал ${s} км за ${tFast} ч, другой — тот же путь за ${tSlow} ч. На сколько километров в час первый быстрее?`,
+        answer: vFast - vSlow,
+        hint: `Найди обе скорости, потом их разность.`,
+        hints: [
+          `Скорость первого: ${s} : ${tFast}.`,
+          `Скорость второго: ${s} : ${tSlow}. Вычти.`,
+        ],
+        explanation: `${s} : ${tFast} = ${vFast} км/ч, ${s} : ${tSlow} = ${vSlow} км/ч. Разница ${vFast - vSlow} км/ч.`,
+        method: `По мотивам сравнения скоростей на одном и том же пути.`,
+      };
+    },
   ];
 
   const tier3: TemplateFn[] = [
@@ -244,6 +270,42 @@ export function generateMotionQuestion(
         ],
         explanation: `${v1}×${tPart} + ${v2}×${tPart} = ${s} км. Время ${t} ч. ${s} : ${t} = ${avg} км/ч.`,
         method: `Средняя скорость — не среднее арифметическое скоростей, а S : t.`,
+      };
+    },
+    () => {
+      const v1 = random(3, 8);
+      const v2 = random(3, 8);
+      const t = random(2, 5);
+      const s = (v1 + v2) * t;
+      return {
+        templateId: 'opposite_find_t',
+        text: `Из посёлка одновременно в противоположные стороны вышли двое: ${v1} км/ч и ${v2} км/ч. Через сколько часов расстояние между ними станет ${s} км?`,
+        answer: t,
+        hint: `Они удаляются. За час расстояние растёт на сумму скоростей.`,
+        hints: [
+          `За 1 ч между ними прибавляется ${v1} + ${v2} км.`,
+          `Время = ${s} : эту сумму.`,
+        ],
+        explanation: `${v1} + ${v2} = ${v1 + v2} км/ч. ${s} : ${v1 + v2} = ${t} ч.`,
+        method: `По мотивам движения в противоположные стороны: путь делят на сумму скоростей.`,
+      };
+    },
+    () => {
+      const v1 = random(3, 8) * 50;
+      const v2 = random(3, 8) * 50;
+      const t = random(2, 5);
+      const s = (v1 + v2) * t;
+      return {
+        templateId: 'meet_min',
+        text: `Из двух деревень навстречу вышли лыжники. Один идёт ${v1} м/мин, другой — ${v2} м/мин. Они встретились через ${t} мин. Какое расстояние было между деревнями (м)?`,
+        answer: s,
+        hint: `До встречи каждый шёл ${t} мин. Сложи оба пути.`,
+        hints: [
+          `Первый прошёл ${v1} × ${t} м.`,
+          `Второй — ${v2} × ${t} м. Сложи.`,
+        ],
+        explanation: `${v1} × ${t} + ${v2} × ${t} = ${s} м. Или (${v1} + ${v2}) × ${t} = ${s}.`,
+        method: `По мотивам встречного движения в метрах и минутах: сумма путей до встречи.`,
       };
     },
   ];
@@ -380,6 +442,44 @@ export function generateMotionQuestion(
         ],
         explanation: `${s} : ${v} = ${t1 + rest} ч. Осталось ${t1 + rest} − ${t1} = ${leftT} ч.`,
         alternativeSolutions: [`Уже проехали ${v * t1} км, осталось ${v * rest} км, ${v * rest} : ${v} = ${leftT} ч.`],
+      };
+    },
+    () => {
+      const times = [2, 3, 4][random(0, 2)];
+      const unit = random(8, 20) * 5;
+      const s = unit * (times + 1);
+      const slowPath = unit;
+      return {
+        templateId: 'meet_ratio',
+        text: `Из двух городов, расстояние между которыми ${s} км, навстречу вышли два поезда. Скорость пассажирского в ${times} ${timesRaz(times)} больше скорости товарного. На каком расстоянии от города товарного поезда они встретятся (км)?`,
+        answer: slowPath,
+        hint: `Весь путь делится на ${times + 1} равных частей: одну проходит более медленный, остальные — быстрый.`,
+        hints: [
+          `За одинаковое время пассажирский проходит в ${times} ${timesRaz(times)} больше.`,
+          `Товарный пройдёт 1 часть из ${times + 1}. ${s} : ${times + 1}.`,
+        ],
+        explanation: `${s} : ${times + 1} = ${slowPath} км — путь товарного до встречи.`,
+        alternativeSolutions: [`Пассажирский прошёл ${times} × ${slowPath} = ${times * slowPath} км. Проверка: ${slowPath} + ${times * slowPath} = ${s}.`],
+        method: `По мотивам встречи при кратных скоростях: путь делят пропорционально скоростям.`,
+      };
+    },
+    () => {
+      const k = [3, 4, 5][random(0, 2)];
+      const t = random(2, 4);
+      const vCar = random(4, 12) * 10;
+      const extra = vCar * t * (k - 1);
+      const vHeli = k * vCar;
+      return {
+        templateId: 'heli_times_car',
+        text: `Скорость вертолёта в ${k} ${timesRaz(k)} больше скорости машины. За ${t} ч вертолёт пролетел на ${extra} км больше, чем машина за то же время. Скорость вертолёта (км/ч)?`,
+        answer: vHeli,
+        hint: `Разница путей за одинаковое время — это разность скоростей, умноженная на время.`,
+        hints: [
+          `За час вертолёт опережает машину на ${extra} : ${t} км.`,
+          `Эта разница — ещё ${k - 1} «скоростей машины». Найди скорость машины, затем умножь на ${k}.`,
+        ],
+        explanation: `Разность скоростей ${extra} : ${t} = ${extra / t} км/ч = ${k - 1} долей машины. Машина ${vCar} км/ч, вертолёт ${vHeli} км/ч.`,
+        method: `По мотивам сравнения двух движений за одно время: разность путей даёт разность скоростей.`,
       };
     },
   ];
