@@ -25,6 +25,21 @@ export function generateAreaQuestion(
         alternativeSolutions: [`${a} + ${a} + ${a} + ${a} = ${4 * a}.`],
       };
     },
+    () => {
+      const a = random(4, 10);
+      const b = random(3, 9);
+      return {
+        templateId: 'rect_p_easy',
+        text: `Прямоугольная рамка ${a} см на ${b} см. Чему равен периметр (см)?`,
+        answer: 2 * (a + b),
+        hint: `Периметр — сумма всех сторон.`,
+        hints: [
+          `Две длины ${a} и две ширины ${b}.`,
+          `P = 2 × (${a} + ${b}).`,
+        ],
+        explanation: `P = 2 × (${a} + ${b}) = ${2 * (a + b)} см.`,
+      };
+    },
   ];
 
   const tier2: TemplateFn[] = [
@@ -71,6 +86,36 @@ export function generateAreaQuestion(
           `S = ${a} × ${b}.`,
         ],
         explanation: `S = ${a} × ${b} = ${a * b} дм².`,
+      };
+    },
+    () => {
+      const a = random(4, 12);
+      const tiles = a * a;
+      return {
+        templateId: 'square_tiles',
+        text: `Квадратный пол со стороной ${a} м выкладывают плитками 1 м × 1 м. Сколько плиток нужно?`,
+        answer: tiles,
+        hint: `Число плиток равно площади пола в квадратных метрах.`,
+        hints: [
+          `В одном ряду ${a} плиток.`,
+          `Таких рядов тоже ${a}.`,
+        ],
+        explanation: `${a} × ${a} = ${tiles} плиток.`,
+      };
+    },
+    () => {
+      const a = random(8, 16);
+      const b = random(5, 12);
+      return {
+        templateId: 'ribbon_p',
+        text: `Лентой обвязывают прямоугольную коробку ${a} дм × ${b} дм по периметру один раз. Сколько дециметров ленты нужно?`,
+        answer: 2 * (a + b),
+        hint: `Нужна длина границы — периметр.`,
+        hints: [
+          `Это не площадь: лента идёт по краю.`,
+          `P = 2 × (${a} + ${b}).`,
+        ],
+        explanation: `P = 2 × (${a} + ${b}) = ${2 * (a + b)} дм.`,
       };
     },
   ];
@@ -129,6 +174,41 @@ export function generateAreaQuestion(
         method: `Составная задача: площадь остатка = площадь целого минус площадь вырезанного.`,
       };
     },
+    () => {
+      const a1 = random(6, 14);
+      const b1 = random(4, 10);
+      const a2 = random(5, 12);
+      const b2 = random(3, 9);
+      const s = a1 * b1 + a2 * b2;
+      return {
+        templateId: 'two_plots',
+        text: `Две площадки: ${a1} м × ${b1} м и ${a2} м × ${b2} м. Какая площадь у них вместе (м²)?`,
+        answer: s,
+        hint: `Найди площадь каждой, потом сложи.`,
+        hints: [
+          `Первая: ${a1} × ${b1}.`,
+          `Вторая: ${a2} × ${b2}. Сложи площади.`,
+        ],
+        explanation: `${a1 * b1} + ${a2 * b2} = ${s} м².`,
+      };
+    },
+    () => {
+      const inner = random(6, 14);
+      const path = random(1, 3);
+      const outer = inner + 2 * path;
+      const frame = outer * outer - inner * inner;
+      return {
+        templateId: 'square_path',
+        text: `Квадратная клумба со стороной ${inner} м окружена дорожкой шириной ${path} м. Площадь дорожки (м²)?`,
+        answer: frame,
+        hint: `Площадь рамки = большой квадрат минус клумба.`,
+        hints: [
+          `Сторона большого квадрата: ${inner} + ${path} + ${path} = ${outer} м.`,
+          `S_дорожки = ${outer}×${outer} − ${inner}×${inner}.`,
+        ],
+        explanation: `Снаружи ${outer * outer} м², клумба ${inner * inner} м². Дорожка ${frame} м².`,
+      };
+    },
   ];
 
   const tier4: TemplateFn[] = [
@@ -178,6 +258,43 @@ export function generateAreaQuestion(
         ],
         explanation: `${p} : 2 = ${a + b}. Другая сторона ${a + b} − ${a} = ${b} см.`,
         method: `Из периметра прямоугольника: P = 2 × (a + b), поэтому a + b = P : 2.`,
+      };
+    },
+    () => {
+      const a = random(6, 16);
+      const b = random(4, 12);
+      const s = a * b;
+      const p = 2 * (a + b);
+      return {
+        templateId: 'p_from_s_side',
+        text: `Площадь прямоугольника ${s} м², одна сторона ${a} м. Чему равен периметр (м)?`,
+        answer: p,
+        hint: `Сначала найди вторую сторону из площади, потом периметр.`,
+        hints: [
+          `Вторая сторона: ${s} : ${a}.`,
+          `P = 2 × (известная + найденная).`,
+        ],
+        explanation: `${s} : ${a} = ${b} м. P = 2 × (${a} + ${b}) = ${p} м.`,
+      };
+    },
+    () => {
+      const k = random(2, 5);
+      const n = random(3, 8);
+      const m = random(3, 8);
+      const a = k * n;
+      const b = k * m;
+      const count = n * m;
+      return {
+        templateId: 'how_many_squares',
+        text: `Сколько квадратов со стороной ${k} см поместится на прямоугольнике ${a} см × ${b} см без наложений и зазоров?`,
+        answer: count,
+        hint: `Узнай, сколько квадратов в одном ряду и сколько рядов.`,
+        hints: [
+          `Вдоль стороны ${a} см: ${a} : ${k}.`,
+          `Вдоль стороны ${b} см: ${b} : ${k}. Перемножь.`,
+        ],
+        explanation: `${a} : ${k} = ${n}, ${b} : ${k} = ${m}. ${n} × ${m} = ${count}.`,
+        alternativeSolutions: [`Площадь прямоугольника ${a * b}, площадь квадрата ${k * k}. ${a * b} : ${k * k} = ${count}.`],
       };
     },
   ];

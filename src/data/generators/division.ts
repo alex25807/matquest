@@ -26,6 +26,38 @@ export function generateDivisionQuestion(
         explanation: `${divisor} × ${quotient} = ${dividend}, значит ${dividend} : ${divisor} = ${quotient}.`,
       };
     },
+    () => {
+      const kids = random(3, 9);
+      const each = random(4, 12);
+      const total = kids * each;
+      return {
+        templateId: 'share_story',
+        text: `${total} наклеек раздали поровну ${kids} детям. Сколько наклеек получил каждый?`,
+        answer: each,
+        hint: `Поровну — делим целое на число частей.`,
+        hints: [
+          `Что известно: всего наклеек и число детей.`,
+          `${total} : ${kids} = ?`,
+        ],
+        explanation: `${total} : ${kids} = ${each}.`,
+      };
+    },
+    () => {
+      const perPack = random(4, 9);
+      const packs = random(3, 9);
+      const total = perPack * packs;
+      return {
+        templateId: 'packs_exact',
+        text: `${total} фломастеров кладут в пачки по ${perPack}. Сколько пачек получится?`,
+        answer: packs,
+        hint: `Ищем, сколько раз ${perPack} укладывается в ${total}.`,
+        hints: [
+          `Деление показывает число равных групп.`,
+          `${total} : ${perPack} = ?`,
+        ],
+        explanation: `${total} : ${perPack} = ${packs} пачек.`,
+      };
+    },
   ];
 
   const tier2: TemplateFn[] = [
@@ -77,6 +109,40 @@ export function generateDivisionQuestion(
           `${total} : ${rolls} = ?`,
         ],
         explanation: `${total} : ${rolls} = ${meters} м в одном рулоне.`,
+      };
+    },
+    () => {
+      const trucks = random(4, 12);
+      const perTrip = random(2, 6);
+      const trips = random(5, 15);
+      const harvest = trucks * perTrip * trips;
+      return {
+        templateId: 'harvest_trips',
+        text: `${trucks} машин за один рейс перевозят по ${perTrip} т зерна. Урожай — ${harvest} т. За сколько рейсов увезут всё?`,
+        answer: trips,
+        hint: `Сначала узнай, сколько тонн увозят за один рейс все машины вместе.`,
+        hints: [
+          `За рейс все машины: ${trucks} × ${perTrip} т.`,
+          `Число рейсов = весь урожай : столько тонн.`,
+        ],
+        explanation: `За рейс ${trucks} × ${perTrip} = ${trucks * perTrip} т. ${harvest} : ${trucks * perTrip} = ${trips}.`,
+        method: `По мотивам задач 4 класса на перевозку урожая: сначала производительность рейса, затем число рейсов.`,
+      };
+    },
+    () => {
+      const each = random(6, 18);
+      const boxes = random(4, 12);
+      const total = each * boxes;
+      return {
+        templateId: 'unknown_groups',
+        text: `${total} тетрадей разложили по ${each} в пачку. Сколько пачек получилось?`,
+        answer: boxes,
+        hint: `Ищем число одинаковых групп.`,
+        hints: [
+          `Что повторяется: ${each} тетрадей в пачке.`,
+          `${total} : ${each} = ?`,
+        ],
+        explanation: `${total} : ${each} = ${boxes} пачек.`,
       };
     },
   ];
@@ -149,6 +215,42 @@ export function generateDivisionQuestion(
         ],
         explanation: `${perBox} × ${boxes} = ${perBox * boxes}, остаток ${total} − ${perBox * boxes} = ${leftover}.`,
         method: `Деление с остатком: спрашивают остаток, а не частное.`,
+      };
+    },
+    () => {
+      const perBoxKg = [10, 20, 25, 50][random(0, 3)];
+      const centners = random(2, 12);
+      const totalKg = centners * 100;
+      const boxes = totalKg / perBoxKg;
+      return {
+        templateId: 'mass_boxes',
+        text: `Привезли ${centners} ц крупы и разложили по ${perBoxKg} кг в ящик. Сколько ящиков понадобилось?`,
+        answer: boxes,
+        hint: `Сначала переведи центнеры в килограммы.`,
+        hints: [
+          `1 ц = 100 кг, значит ${centners} ц = ${totalKg} кг.`,
+          `Теперь ${totalKg} : ${perBoxKg}.`,
+        ],
+        explanation: `${centners} ц = ${totalKg} кг. ${totalKg} : ${perBoxKg} = ${boxes}.`,
+        method: `По мотивам задач на фасовку: переведи единицы, затем раздели на массу одной тары.`,
+      };
+    },
+    () => {
+      const price = random(8, 25);
+      const count = random(3, 9);
+      const spent = price * count;
+      const had = spent + random(10, 90);
+      const left = had - spent;
+      return {
+        templateId: 'shop_change',
+        text: `Дали ${had} рублей за ${count} тетради по ${price} рублей. Сколько рублей сдачи?`,
+        answer: left,
+        hint: `Сначала стоимость покупки, потом сдача.`,
+        hints: [
+          `Покупка: ${count} × ${price}.`,
+          `Сдача = дали − стоимость.`,
+        ],
+        explanation: `${count} × ${price} = ${spent}. ${had} − ${spent} = ${left} рублей.`,
       };
     },
   ];
@@ -254,6 +356,67 @@ export function generateDivisionQuestion(
           `${workers} × ${days} = ${workers * days}. Теперь ${total} раздели на это число.`,
         ],
         explanation: `${workers} × ${days} = ${workers * days} человеко-дней. ${total} : ${workers * days} = ${parts}.`,
+      };
+    },
+    () => {
+      const tonnes = 1;
+      const sentC = random(2, 7);
+      const leftC = 10 - sentC;
+      return {
+        templateId: 'onion_rest',
+        text: `На базе была ${tonnes} т лука. ${sentC} ц отправили в столовые, остальное — в магазины. Сколько центнеров ушло в магазины?`,
+        answer: leftC,
+        hint: `Сначала переведи тонну в центнеры.`,
+        hints: [
+          `1 т = 10 ц.`,
+          `Из 10 ц вычти ${sentC} ц.`,
+        ],
+        explanation: `1 т = 10 ц. 10 − ${sentC} = ${leftC} ц.`,
+        method: `По мотивам задач на единицы массы: переведи в одну единицу, затем найди остаток.`,
+      };
+    },
+    () => {
+      const days = 10;
+      const firstRate = random(6, 10);
+      const firstTotal = firstRate * days;
+      const extra = random(2, 4);
+      const secondTotal = (firstRate + extra) * days;
+      return {
+        templateId: 'sew_increase',
+        text: `За ${days} рабочих дней сшили ${firstTotal} изделий. Потом стали шить на ${extra} изделия в день больше. Сколько изделий сшили за следующие ${days} дней?`,
+        answer: secondTotal,
+        hint: `Сначала найди, сколько шили за один день вначале.`,
+        hints: [
+          `Первая норма: ${firstTotal} : ${days}.`,
+          `Новая норма больше на ${extra}. Умножь её на ${days}.`,
+        ],
+        explanation: `${firstTotal} : ${days} = ${firstRate} в день. Новая норма ${firstRate} + ${extra} = ${firstRate + extra}. ${firstRate + extra} × ${days} = ${secondTotal}.`,
+        method: `По мотивам задач на производительность: найди дневную норму, увеличь её, умножь на новые дни.`,
+      };
+    },
+    () => {
+      const pairs: Array<[number, number, number]> = [
+        [3, 6, 2],
+        [4, 12, 3],
+        [6, 3, 2],
+        [5, 20, 4],
+        [8, 24, 6],
+        [9, 18, 6],
+        [6, 6, 3],
+        [4, 4, 2],
+      ];
+      const [a, b, together] = pairs[random(0, pairs.length - 1)];
+      return {
+        templateId: 'work_together',
+        text: `Мастер делает работу за ${a} ${daysWord(a)}, ученик — за ${b} ${daysWord(b)}. За сколько дней они сделают ту же работу вместе?`,
+        answer: together,
+        hint: `За один день вместе они делают сумму дневных частей работы.`,
+        hints: [
+          `Мастер за день делает 1/${a} работы, ученик — 1/${b}.`,
+          `Сложи эти части и узнай, за сколько дней получится целая работа.`,
+        ],
+        explanation: `За день вместе 1/${a} + 1/${b} = ${a + b}/${a * b}. Тогда вся работа за ${together} дн.`,
+        method: `По мотивам задач на совместную работу: сложение производительностей. Ответ подобран целым.`,
       };
     },
   ];
