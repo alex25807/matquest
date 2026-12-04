@@ -7,9 +7,9 @@ export const puzzles: Question[] = [
     id: 'puz1', topic: 'logic_riddle', level: 1,
     question: '🧩 У мамы есть сын Максим, дочь Даша и ещё один ребёнок. Как зовут третьего ребёнка?',
     options: ['Петя', 'Максим', 'Кто-то другой', 'Это девочка'],
-    correct: 1,
-    explanation: 'Внимательно прочитай: "У МАМЫ есть сын МАКСИМ..." — значит третий ребёнок — это сама мама! Шучу 😄 Правильный ответ: в задаче уже сказано, что это Максим. Подожди... нет! Перечитай: у мамы есть сын Максим, дочь Даша и ЕЩЁ ОДИН ребёнок. Ответ: это может быть кто угодно, но в условии не сказано имя!',
-    hint: 'Перечитай вопрос очень внимательно!',
+    correct: 2,
+    explanation: 'В условии названы только Максим и Даша. Как зовут третьего ребёнка, в задаче не сказано. Правильный ответ: кто-то другой.',
+    hint: 'Какие имена уже названы? А третьего ребёнка?',
   },
   {
     id: 'puz2', topic: 'logic_riddle', level: 1,
@@ -55,11 +55,11 @@ export const puzzles: Question[] = [
   // Числовые головоломки
   {
     id: 'puz7', topic: 'number_puzzle', level: 2,
-    question: '🔢 Замени звёздочки: 2 * 3 = * 6. Какие цифры пропущены?',
-    options: ['5 и 1 (2×5=16 — нет)', '2 и 1 (2×2=4 — нет)', '3 и 1 (2×3=6, 1×6=6 ✓)', '4 и 2'],
+    question: '🔢 Замени звёздочки: 2 × ★ = ★ × 6. Какие цифры пропущены?',
+    options: ['5 и 1', '2 и 1', '3 и 1', '4 и 2'],
     correct: 2,
-    explanation: '2 × 3 = 6 и 1 × 6 = 6. Оба произведения равны 6!',
-    hint: 'Подбери числа так, чтобы оба произведения были равны',
+    explanation: '2 × 3 = 6 и 1 × 6 = 6. Оба произведения равны 6, поэтому звёздочки — 3 и 1.',
+    hint: 'Подбери цифры так, чтобы левая и правая части давали одно и то же число',
   },
   {
     id: 'puz8', topic: 'number_puzzle', level: 2,
@@ -251,11 +251,20 @@ export const puzzles: Question[] = [
     id: 'puz30', topic: 'wits', level: 5,
     question: '🎪 В цирке перед одной обезьянкой было 3 банана. Она съела несколько, и осталось на 2 меньше, чем было. Сколько она съела?',
     options: ['1', '2', '3', '0'],
-    correct: 0,
-    explanation: 'Было 3. Стало на 2 меньше = 3-2 = 1 банан. Значит, съела 3-1 = 2 банана. Ой, подожди! "осталось на 2 меньше, чем было" = 3-2 = 1. Съела = 3-1 = 2. Ответ: 2 банана.',
-    hint: 'Сколько осталось? Сколько съела?',
+    correct: 1,
+    explanation: 'Было 3 банана. Осталось на 2 меньше, чем было: 3 − 2 = 1. Значит, обезьянка съела 3 − 1 = 2 банана.',
+    hint: 'Сначала найди, сколько осталось, потом сколько съела.',
   },
 ];
+
+function shuffled<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 export const getPuzzlesForLevel = (level: number): Question[] => {
   return puzzles.filter(p => p.level <= level + 1);
@@ -263,5 +272,10 @@ export const getPuzzlesForLevel = (level: number): Question[] => {
 
 export const getRandomPuzzles = (level: number, count: number = 5): Question[] => {
   const available = getPuzzlesForLevel(level);
-  return available.sort(() => Math.random() - 0.5).slice(0, count);
+  return shuffled(available).slice(0, Math.min(count, available.length));
+};
+
+export const getPuzzlesByCategory = (categoryId: string, level: number, count: number = 5): Question[] => {
+  const available = getPuzzlesForLevel(level).filter(p => p.topic === categoryId);
+  return shuffled(available).slice(0, Math.min(count, available.length));
 };

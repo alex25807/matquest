@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Theme, StudentProfile, QuestFocus } from './types';
-import { loadData, saveProfile, createProfile, saveTestResult } from './store';
+import { loadData, saveProfile, createProfile, saveTestResult, clearData } from './store';
 import { tiersFromTest } from './data/progress';
+import { grantAchievements } from './data/achievements';
 import StartScreen from './components/StartScreen';
 import SettingsScreen from './components/SettingsScreen';
 import TestScreen from './components/TestScreen';
@@ -47,10 +48,11 @@ export default function App() {
 
   const handleTestComplete = (score: number, total: number, level: number) => {
     if (profile) {
-      const updated = tiersFromTest({ ...profile, level }, score, total);
+      const withTiers = tiersFromTest({ ...profile, level }, score, total);
+      const updated = grantAchievements(withTiers, { testScore: score, testTotal: total });
       setProfile(updated);
       saveProfile(updated);
-      
+
       saveTestResult({
         date: new Date().toISOString(),
         score,
@@ -63,13 +65,31 @@ export default function App() {
   };
 
   const handleUpdateProfile = (updatedProfile: StudentProfile) => {
-    setProfile(updatedProfile);
-    saveProfile(updatedProfile);
+    const awarded = grantAchievements(updatedProfile);
+    setProfile(awarded);
+    saveProfile(awarded);
   };
 
   const handleStartAction = () => {
     if (profile) {
       setScreen('results');
+    } else {
+      setScreen('newgame');
+    }
+  };
+
+  const handleContinueQuest = () => {
+    if (profile) {
+      setQuestFocus('mixed');
+      setScreen('quest');
+    } else {
+      setScreen('newgame');
+    }
+  };
+
+  const handleOpenPuzzles = () => {
+    if (profile) {
+      setScreen('puzzles');
     } else {
       setScreen('newgame');
     }
@@ -106,7 +126,7 @@ export default function App() {
             </button>
             <button
               onClick={() => {
-                localStorage.clear();
+                clearData();
                 setProfile(null);
                 setScreen('newgame');
               }}
@@ -188,10 +208,11 @@ export default function App() {
       return (
         <StartScreen
           onStart={handleStartAction}
+          onContinueQuest={handleContinueQuest}
           onSettings={() => setScreen('settings')}
           onNewGame={handleNewGameAction}
           onExit={handleExit}
-          onPuzzles={() => setScreen('puzzles')}
+          onPuzzles={handleOpenPuzzles}
           onStartTables={() => {
             setQuestFocus('multiplication_table');
             setScreen('quest');
@@ -239,7 +260,9 @@ export default function App() {
           theme={theme}
           focus={questFocus}
         />
-      ) : null;
+      ) : (
+        <NeedHero theme={theme} onCreate={() => setScreen('newgame')} />
+      );
     case 'results':
       return profile ? (
         <ResultsScreen
@@ -271,8 +294,27 @@ export default function App() {
           onBack={() => setScreen('start')}
           theme={theme}
         />
-      ) : null;
+      ) : (
+        <NeedHero theme={theme} onCreate={() => setScreen('newgame')} />
+      );
     default:
       return null;
   }
+}
+
+function NeedHero({ theme, onCreate }: { theme: Theme; onCreate: () => void }) {
+  return (
+    <div className={`min-h-screen flex flex-col items-center justify-center p-4 theme-${theme}`}>
+      <div className="neon-border-blue rounded-2xl p-8 bg-black/60 backdrop-blur-sm text-center max-w-md w-full">
+        <div className="text-5xl mb-4">🦸</div>
+        <h2 className="font-orbitron text-xl neon-text-blue mb-3">СНАЧАЛА СОЗДАЙ ГЕРОЯ</h2>
+        <p className="font-nunito text-white/80 mb-6">
+          Чтобы идти в квест или решать головоломки, нужно имя и класс.
+        </p>
+        <button onClick={onCreate} className="neon-btn-green w-full">
+          СОЗДАТЬ ГЕРОЯ
+        </button>
+      </div>
+    </div>
+  );
 }

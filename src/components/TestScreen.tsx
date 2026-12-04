@@ -8,6 +8,22 @@ import FigureDisplay from './FigureDisplay';
 import SmartHints from './SmartHints';
 import YandexExplain from './YandexExplain';
 
+const TOPIC_LABELS: Record<string, string> = {
+  arithmetic: 'Счёт',
+  multiplication: 'Умножение',
+  division: 'Деление',
+  fractions: 'Дроби',
+  geometry: 'Фигуры',
+  logic: 'Логика',
+  comparison: 'Сравнение',
+  measures: 'Величины',
+  time: 'Время',
+  area: 'Площадь',
+  motion: 'Движение',
+  advanced: 'Продвинутое',
+  algebra: 'Уравнения',
+};
+
 interface TestScreenProps {
   profile: StudentProfile;
   onComplete: (score: number, total: number, level: number) => void;
@@ -125,10 +141,10 @@ export default function TestScreen({ profile, onComplete, theme }: TestScreenPro
       {/* Header */}
       <div className="max-w-2xl mx-auto w-full">
         <div className="flex justify-between items-center mb-4">
-          <div className="font-orbitron text-sm neon-text-blue">
+          <div className="font-digits text-sm neon-text-blue">
             ВОПРОС {currentQ + 1}/{totalQuestions}
           </div>
-          <div className="font-orbitron text-sm neon-text-green">
+          <div className="font-digits text-sm neon-text-green">
             ✅ {score} | 🔥 {streak}
           </div>
         </div>
@@ -142,7 +158,7 @@ export default function TestScreen({ profile, onComplete, theme }: TestScreenPro
         <div className="neon-border-blue rounded-2xl p-6 bg-black/40 mb-6 backdrop-blur-sm">
           <div className="flex items-center justify-between mb-2">
             <div className="text-white/50 text-xs font-nunito tracking-wide">
-              Уровень {question.level} • {question.topic}
+              Уровень {question.level} • {TOPIC_LABELS[question.topic] ?? question.topic}
             </div>
             {question.isAdvanced && (
               <div className="text-xs font-nunito font-bold neon-text-yellow animate-pulse-neon">

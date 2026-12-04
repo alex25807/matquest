@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Theme, StudentProfile, DifficultyMode } from '../types';
 import { achievements } from '../data/motivation';
 import { useSpeech } from '../hooks/useSpeech';
-import { saveProfile } from '../store';
+import { loadData, saveProfile } from '../store';
 import { clampProfile } from '../data/progress';
 
 interface ResultsScreenProps {
@@ -20,6 +20,10 @@ interface ResultsScreenProps {
 export default function ResultsScreen({ profile, onBack, onStartQuest, onStartTables, onStartMeasures, onRetest, onPuzzles, onUpdateProfile, theme }: ResultsScreenProps) {
   const { speak } = useSpeech();
   const [confirmAdvanced, setConfirmAdvanced] = useState(false);
+  const savedTests = loadData().testResults;
+  const lastSavedTest = savedTests.length > 0 ? savedTests[savedTests.length - 1] : undefined;
+  const lastTestScore = profile.lastTestScore ?? lastSavedTest?.score;
+  const lastTestTotal = profile.lastTestTotal ?? lastSavedTest?.totalQuestions;
   const accuracy = profile.totalAttempted > 0 ? Math.round((profile.totalCorrect / profile.totalAttempted) * 100) : 0;
   const levelNames: Record<number, string> = { 1: 'Новичок', 2: 'Ученик', 3: 'Знаток', 4: 'Мастер', 5: 'Гуру', 6: 'Магистр' };
   const levelEmojis: Record<string, Record<number, string>> = {
@@ -74,26 +78,36 @@ export default function ResultsScreen({ profile, onBack, onStartQuest, onStartTa
           </div>
         </div>
 
+        {lastTestScore != null && lastTestTotal != null && (
+          <div className="neon-border-yellow rounded-xl p-4 bg-black/30 text-center mb-6">
+            <div className="font-orbitron text-sm neon-text-yellow mb-1">ВХОДНОЙ ТЕСТ</div>
+            <div className="font-digits text-2xl text-white">
+              {lastTestScore} из {lastTestTotal}
+            </div>
+            <div className="text-white/50 text-xs font-nunito">правильных ответов в последней диагностике</div>
+          </div>
+        )}
+
         {/* Stats */}
         <div className="grid grid-cols-2 gap-3 mb-6">
           <div className="neon-border-blue rounded-xl p-4 bg-black/30 text-center">
             <div className="text-3xl mb-1">📊</div>
-            <div className="font-orbitron text-2xl neon-text-blue">{profile.xp}</div>
+            <div className="font-digits text-2xl neon-text-blue">{profile.xp}</div>
             <div className="text-white/50 text-xs">ОПЫТ (XP)</div>
           </div>
           <div className="neon-border-green rounded-xl p-4 bg-black/30 text-center">
             <div className="text-3xl mb-1">🎯</div>
-            <div className="font-orbitron text-2xl neon-text-green">{accuracy}%</div>
+            <div className="font-digits text-2xl neon-text-green">{accuracy}%</div>
             <div className="text-white/50 text-xs">ТОЧНОСТЬ</div>
           </div>
           <div className="neon-border-pink rounded-xl p-4 bg-black/30 text-center">
             <div className="text-3xl mb-1">✅</div>
-            <div className="font-orbitron text-2xl neon-text-pink">{profile.totalCorrect}/{profile.totalAttempted}</div>
+            <div className="font-digits text-2xl neon-text-pink">{profile.totalCorrect}/{profile.totalAttempted}</div>
             <div className="text-white/50 text-xs">ПРАВИЛЬНЫХ</div>
           </div>
           <div className="neon-border-purple rounded-xl p-4 bg-black/30 text-center">
             <div className="text-3xl mb-1">🔥</div>
-            <div className="font-orbitron text-2xl neon-text-purple">{profile.streak}</div>
+            <div className="font-digits text-2xl neon-text-purple">{profile.streak}</div>
             <div className="text-white/50 text-xs">СЕРИЯ</div>
           </div>
         </div>
@@ -102,7 +116,7 @@ export default function ResultsScreen({ profile, onBack, onStartQuest, onStartTa
         <div className="neon-border-blue rounded-xl p-4 bg-black/30 mb-6">
           <div className="flex justify-between text-sm mb-2">
             <span className="text-white/60 font-orbitron text-xs">ПРОГРЕСС УРОВНЯ</span>
-            <span className="text-white/60 font-orbitron text-xs">{profile.xp % 100}/100 XP</span>
+            <span className="text-white/60 font-digits text-xs">{profile.xp % 100}/100 XP</span>
           </div>
           <div className="w-full h-4 bg-black/50 rounded-full overflow-hidden border border-white/10">
             <div

@@ -96,7 +96,7 @@ export default function NewGameScreen({ onStart, onBack, theme, onThemeChange }:
                 <span>7</span>
                 <span>14</span>
               </div>
-              <div className="font-orbitron text-lg neon-text-green">{age} лет</div>
+              <div className="font-digits text-lg neon-text-green">{age} лет</div>
             </div>
 
             <div className="neon-border-green rounded-2xl p-6 bg-black/40 mb-6">
