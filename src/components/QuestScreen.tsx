@@ -66,8 +66,11 @@ export default function QuestScreen({
   const generateNewQuestion = (index = roundIndex) => {
     const p = profileRef.current;
     const topic = pickNextTopic(p, lastTopic.current, index, focus);
-    const tier = getTopicTier(p, topic);
+    let tier = getTopicTier(p, topic);
     const seqIn = sequentialRef.current ?? profileRef.current.tableDrill ?? null;
+    if (focus === 'multiplication_table' && topic === 'multiplication_table' && !seqIn?.orderPassDone) {
+      tier = 1;
+    }
     const measuresIn = measuresRef.current ?? profileRef.current.measuresDrill ?? null;
     const { question: next, sequential, measures } = generateQuestionForTopic(
       topic,
@@ -85,7 +88,8 @@ export default function QuestScreen({
       sequential != null &&
       (!prevProfile.tableDrill ||
         prevProfile.tableDrill.factor !== sequential.factor ||
-        prevProfile.tableDrill.nextN !== sequential.nextN);
+        prevProfile.tableDrill.nextN !== sequential.nextN ||
+        Boolean(prevProfile.tableDrill.orderPassDone) !== Boolean(sequential.orderPassDone));
     const measuresChanged =
       next.topic === 'measures' &&
       measures != null &&
@@ -208,7 +212,7 @@ export default function QuestScreen({
               {TIER_NAMES[currentTier]} · {TOPIC_LABELS[question.topic]}
             </span>
           </div>
-          <div className="font-orbitron text-sm text-white/70">
+          <div className="font-digits text-sm text-white/70">
             {roundIndex + 1}/{QUESTIONS_PER_ROUND}
           </div>
         </div>
@@ -228,7 +232,7 @@ export default function QuestScreen({
                 style={{ width: `${Math.min((topicStreak / 3) * 100, 100)}%` }}
               />
             </div>
-            <span className="text-orange-400 font-orbitron font-bold">{topicStreak}/3</span>
+            <span className="text-orange-400 font-digits font-bold">{topicStreak}/3</span>
           </div>
         </div>
 
@@ -255,7 +259,7 @@ export default function QuestScreen({
               onChange={(e) => setUserAnswer(e.target.value)}
               disabled={locked}
               placeholder="Ответ числом..."
-              className="w-full bg-slate-900/80 text-white text-3xl font-orbitron p-4 rounded-xl border-2 border-cyan-400/50 focus:border-cyan-400 focus:outline-none text-center disabled:opacity-50"
+              className="w-full bg-slate-900/80 text-white text-3xl font-digits p-4 rounded-xl border-2 border-cyan-400/50 focus:border-cyan-400 focus:outline-none text-center disabled:opacity-50"
               autoFocus
             />
 

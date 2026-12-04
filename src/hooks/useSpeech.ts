@@ -1,4 +1,5 @@
 import { useCallback, useRef } from 'react';
+import { loadSpeechSettings } from '../data/speech';
 
 // Используем Web Speech API как доступную альтернативу Yandex SpeechKit
 // Структура позволяет легко подключить Yandex SpeechKit при наличии API-ключа
@@ -9,12 +10,16 @@ interface SpeechOptions {
   volume?: number;
   lang?: string;
   voice?: string;
+  force?: boolean;
 }
 
 export function useSpeech() {
   const isSpeakingRef = useRef(false);
 
   const speak = useCallback((text: string, options: SpeechOptions = {}) => {
+    const prefs = loadSpeechSettings();
+    if (!prefs.enabled && !options.force) return;
+
     if (!('speechSynthesis' in window)) {
       console.warn('Speech synthesis not supported');
       return;
@@ -24,7 +29,7 @@ export function useSpeech() {
     window.speechSynthesis.cancel();
 
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = options.rate || 0.9;
+    utterance.rate = options.rate ?? prefs.rate;
     utterance.pitch = options.pitch || 1.1;
     utterance.volume = options.volume || 1;
     utterance.lang = options.lang || 'ru-RU';

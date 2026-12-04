@@ -6,6 +6,7 @@ import { useSpeech } from '../hooks/useSpeech';
 
 interface StartScreenProps {
   onStart: () => void;
+  onContinueQuest?: () => void;
   onSettings: () => void;
   onNewGame: () => void;
   onExit: () => void;
@@ -23,7 +24,7 @@ const themeOptions: { id: Theme; name: string; emoji: string; color: string; des
   { id: 'dragon', name: 'Как приручить дракона', emoji: '🐉', color: 'from-amber-900 to-emerald-900', description: 'Приручи дракона математики!' },
 ];
 
-export default function StartScreen({ onStart, onSettings, onNewGame, onExit, onPuzzles, onStartTables, onStartMeasures, theme, onThemeChange }: StartScreenProps) {
+export default function StartScreen({ onStart, onContinueQuest, onSettings, onNewGame, onExit, onPuzzles, onStartTables, onStartMeasures, theme, onThemeChange }: StartScreenProps) {
   const [showThemes, setShowThemes] = useState(false);
   const [greeting, setGreeting] = useState('');
   const { speak } = useSpeech();
@@ -101,7 +102,7 @@ export default function StartScreen({ onStart, onSettings, onNewGame, onExit, on
       ) : (
         <div className="relative z-10 flex flex-col items-center gap-4 w-full max-w-sm">
           {hasProfile ? (
-            <button onClick={onStart} className="neon-btn-green w-full text-lg py-4">
+            <button onClick={onContinueQuest ?? onStart} className="neon-btn-green w-full text-lg py-4">
               🎮 ПРОДОЛЖИТЬ КВЕСТ
             </button>
           ) : (

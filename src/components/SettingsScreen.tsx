@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Theme, StudentProfile } from '../types';
 import { useSpeech } from '../hooks/useSpeech';
 import { loadYandexConfig, saveYandexConfig } from '../data/yandex';
+import { loadSpeechSettings, saveSpeechSettings } from '../data/speech';
 import { clampProfile } from '../data/progress';
 import { gradeFromAge, schoolGrade, SchoolGrade } from '../store';
 
@@ -17,8 +18,9 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
   const [age, setAge] = useState(profile?.age || 10);
   const [grade, setGrade] = useState<SchoolGrade>(schoolGrade(profile?.grade, profile?.age || 10));
   const [gradeTouched, setGradeTouched] = useState(Boolean(profile));
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [voiceSpeed, setVoiceSpeed] = useState(0.9);
+  const storedSpeech = loadSpeechSettings();
+  const [voiceEnabled, setVoiceEnabled] = useState(storedSpeech.enabled);
+  const [voiceSpeed, setVoiceSpeed] = useState(storedSpeech.rate);
   const storedYandex = loadYandexConfig();
   const [apiKey, setApiKey] = useState(storedYandex.apiKey);
   const [folderId, setFolderId] = useState(storedYandex.folderId);
@@ -29,17 +31,25 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
     setAge(next);
   };
 
+  const persistVoice = (enabled: boolean, rate: number) => {
+    saveSpeechSettings({ enabled, rate });
+  };
+
   const handleSave = () => {
     saveYandexConfig({ apiKey, folderId });
+    persistVoice(voiceEnabled, voiceSpeed);
     if (profile && name) {
       onUpdateProfile(clampProfile({ ...profile, name, age, grade }));
-      speak('Настройки сохранены! Продолжаем!');
+      speak('Настройки сохранены! Продолжаем!', { force: true });
     }
     onBack();
   };
 
   const handleTestVoice = () => {
-    speak(`Привет, ${name || 'друг'}! Меня зовут МатБот. Я помогу тебе стать мастером математики!`);
+    speak(`Привет, ${name || 'друг'}! Меня зовут МатБот. Я помогу тебе стать мастером математики!`, {
+      rate: voiceSpeed,
+      force: true,
+    });
   };
 
   return (
@@ -67,7 +77,7 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
           {/* Age */}
           <div className="neon-border-blue rounded-xl p-4 bg-black/30">
             <label className="font-orbitron text-sm text-white/80 block mb-2">
-              🎂 ВОЗРАСТ: {age} лет
+              🎂 ВОЗРАСТ: <span className="font-digits">{age}</span> лет
             </label>
             <input
               type="range"
@@ -112,7 +122,11 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
             </label>
             <div className="flex items-center gap-3 mb-3">
               <button
-                onClick={() => setVoiceEnabled(!voiceEnabled)}
+                onClick={() => {
+                  const next = !voiceEnabled;
+                  setVoiceEnabled(next);
+                  persistVoice(next, voiceSpeed);
+                }}
                 className={`px-4 py-2 rounded-lg font-bold transition-all ${voiceEnabled ? 'bg-green-500/30 border border-green-400 text-green-400' : 'bg-red-500/30 border border-red-400 text-red-400'}`}
               >
                 {voiceEnabled ? '🔊 ВКЛ' : '🔇 ВЫКЛ'}
@@ -133,7 +147,11 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
                   max="1.5"
                   step="0.1"
                   value={voiceSpeed}
-                  onChange={(e) => setVoiceSpeed(parseFloat(e.target.value))}
+                  onChange={(e) => {
+                    const next = parseFloat(e.target.value);
+                    setVoiceSpeed(next);
+                    persistVoice(voiceEnabled, next);
+                  }}
                   className="w-full h-2 bg-white/20 rounded-lg appearance-none cursor-pointer accent-[#39ff14]"
                 />
               </div>

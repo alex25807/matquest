@@ -46,6 +46,9 @@ export interface StudentProfile {
   tableDrill?: TableDrillState;
   /** Следующий вид в теме величин: 0 время, 1 длина, 2 масса, 3 площадь. */
   measuresDrill?: MeasuresDrillState;
+  /** Результат последней диагностики. Не влияет на XP. */
+  lastTestScore?: number;
+  lastTestTotal?: number;
   /** @deprecated use topicStreak */
   tierStreak?: number;
   /** @deprecated use topicMistakes */
@@ -86,6 +89,8 @@ export interface AdaptiveQuestion {
 export interface TableDrillState {
   factor: number;
   nextN: number;
+  /** После первой полной строки 2…9 блок таблицы может идти на текущем тире. Старые сохранения без поля считаются «ещё нет». */
+  orderPassDone?: boolean;
 }
 
 export interface MeasuresDrillState {

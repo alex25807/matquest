@@ -8,16 +8,24 @@ export function nextSequentialPair(state?: TableDrillState | null): {
 } {
   const start: TableDrillState =
     !state || state.nextN < 2 || state.factor < 2
-      ? { factor: state && state.factor >= 2 ? state.factor : random(2, 9), nextN: 2 }
+      ? {
+          factor: state && state.factor >= 2 ? state.factor : random(2, 9),
+          nextN: 2,
+          orderPassDone: state?.orderPassDone,
+        }
       : state;
   if (start.nextN > 9) {
     const factor = start.factor >= 9 ? 2 : start.factor + 1;
-    return { a: factor, b: 2, state: { factor, nextN: 3 } };
+    return { a: factor, b: 2, state: { factor, nextN: 3, orderPassDone: true } };
   }
   return {
     a: start.factor,
     b: start.nextN,
-    state: { factor: start.factor, nextN: start.nextN + 1 },
+    state: {
+      factor: start.factor,
+      nextN: start.nextN + 1,
+      orderPassDone: start.orderPassDone,
+    },
   };
 }
 

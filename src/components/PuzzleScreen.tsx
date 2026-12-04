@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Theme, StudentProfile, Question } from '../types';
-import { getRandomPuzzles } from '../data/puzzles';
+import { getPuzzlesByCategory, getRandomPuzzles } from '../data/puzzles';
 import { getPraise, getEncouragement } from '../data/motivation';
 import { useSpeech } from '../hooks/useSpeech';
 import { saveProfile, addXP } from '../store';
@@ -41,16 +41,14 @@ export default function PuzzleScreen({ profile, onUpdateProfile, onBack, theme }
   }, [speak]);
 
   const startCategory = (categoryId: string) => {
-    const categoryPuzzles = getRandomPuzzles(profile.level, 5)
-      .filter(p => p.topic === categoryId);
-    
+    const categoryPuzzles = getPuzzlesByCategory(categoryId, profile.level, 5);
+
     if (categoryPuzzles.length === 0) {
-      // Если в категории мало головоломок, берём любые
-      const anyPuzzles = getRandomPuzzles(profile.level, 5);
-      setPuzzles(anyPuzzles);
-    } else {
-      setPuzzles(categoryPuzzles);
+      speak('В этой категории пока нет головоломок для твоего уровня.');
+      return;
     }
+
+    setPuzzles(categoryPuzzles);
     
     setSelectedCategory(categoryId);
     setCurrentPuzzle(0);
@@ -233,8 +231,8 @@ export default function PuzzleScreen({ profile, onUpdateProfile, onBack, theme }
             ← Меню
           </button>
           <div className="flex gap-3">
-            <span className="font-orbitron text-xs neon-text-green">✅ {score}</span>
-            <span className="font-orbitron text-xs neon-text-purple">⭐ {sessionXP} XP</span>
+            <span className="font-digits text-xs neon-text-green">✅ {score}</span>
+            <span className="font-digits text-xs neon-text-purple">⭐ {sessionXP} XP</span>
           </div>
         </div>
 
@@ -242,7 +240,7 @@ export default function PuzzleScreen({ profile, onUpdateProfile, onBack, theme }
           <div className="font-orbitron text-xs text-white/60">
             {category?.emoji} {category?.name || 'Случайные'}
           </div>
-          <div className="font-orbitron text-xs text-white/60">
+          <div className="font-digits text-xs text-white/60">
             {currentPuzzle + 1}/{puzzles.length}
           </div>
         </div>

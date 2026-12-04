@@ -32,6 +32,13 @@ body {
   font-family: 'Nunito', sans-serif;
 }
 
+/* Цифры без перечёркнутого нуля Orbitron — так «0» читается как ноль */
+.font-digits {
+  font-family: 'Nunito', 'Segoe UI', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
 /* Neon glow effects */
 .neon-text-blue {
   color: var(--neon-blue);
@@ -83,7 +90,10 @@ body {
   box-shadow: 0 0 7px var(--neon-yellow), inset 0 0 7px rgba(255, 247, 0, 0.1);
 }
 
-.neon-btn {
+.neon-btn,
+.neon-btn-pink,
+.neon-btn-green,
+.neon-btn-purple {
   position: relative;
   padding: 12px 24px;
   border: 2px solid var(--neon-blue);
@@ -97,14 +107,23 @@ body {
   letter-spacing: 1px;
 }
 
-.neon-btn:hover {
-  background: rgba(0, 243, 255, 0.3);
-  box-shadow: 0 0 15px var(--neon-blue), 0 0 30px rgba(0, 243, 255, 0.3);
+.neon-btn:hover,
+.neon-btn-pink:hover,
+.neon-btn-green:hover,
+.neon-btn-purple:hover {
   transform: translateY(-2px);
 }
 
-.neon-btn:active {
+.neon-btn:active,
+.neon-btn-pink:active,
+.neon-btn-green:active,
+.neon-btn-purple:active {
   transform: translateY(0);
+}
+
+.neon-btn:hover {
+  background: rgba(0, 243, 255, 0.3);
+  box-shadow: 0 0 15px var(--neon-blue), 0 0 30px rgba(0, 243, 255, 0.3);
 }
 
 .neon-btn-pink {
