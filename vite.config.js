@@ -22,6 +22,11 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/yandex-api/, ''),
       },
+      '/yandex-tts': {
+        target: 'https://tts.api.cloud.yandex.net',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/yandex-tts/, ''),
+      },
     },
   },
   preview: {
@@ -30,6 +35,11 @@ export default defineConfig({
         target: 'https://llm.api.cloud.yandex.net',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/yandex-api/, ''),
+      },
+      '/yandex-tts': {
+        target: 'https://tts.api.cloud.yandex.net',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/yandex-tts/, ''),
       },
     },
   },
