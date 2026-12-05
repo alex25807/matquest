@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Theme, StudentProfile } from '../types';
-import { useSpeech } from '../hooks/useSpeech';
+import { loadBrowserVoices, useSpeech } from '../hooks/useSpeech';
 import { loadYandexConfig, saveYandexConfig } from '../data/yandex';
-import { loadSpeechSettings, saveSpeechSettings } from '../data/speech';
+import { loadSpeechSettings, saveSpeechSettings, SpeechEngine, SpeechSettings } from '../data/speech';
+import { YANDEX_TTS_VOICES, yandexTtsAvailableHere } from '../data/yandexTts';
+import { fromSpeechSynthesisVoice, isRussianVoice, pickBestRussianVoice } from '../data/voices';
 import { clampProfile } from '../data/progress';
 import { gradeFromAge, schoolGrade, SchoolGrade } from '../store';
 
@@ -21,40 +23,68 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
   const storedSpeech = loadSpeechSettings();
   const [voiceEnabled, setVoiceEnabled] = useState(storedSpeech.enabled);
   const [voiceSpeed, setVoiceSpeed] = useState(storedSpeech.rate);
+  const [voicePitch, setVoicePitch] = useState(storedSpeech.pitch);
+  const [engine, setEngine] = useState<SpeechEngine>(storedSpeech.engine);
+  const [voiceURI, setVoiceURI] = useState(storedSpeech.voiceURI);
+  const [yandexVoice, setYandexVoice] = useState(storedSpeech.yandexVoice);
+  const [browserVoices, setBrowserVoices] = useState<SpeechSynthesisVoice[]>([]);
   const storedYandex = loadYandexConfig();
   const [apiKey, setApiKey] = useState(storedYandex.apiKey);
   const [folderId, setFolderId] = useState(storedYandex.folderId);
   const { speak } = useSpeech();
+  const cloudReady = yandexTtsAvailableHere();
+
+  useEffect(() => {
+    void loadBrowserVoices().then((list) => {
+      const ru = list.filter(isRussianVoice);
+      setBrowserVoices(ru.length > 0 ? ru : list);
+    });
+  }, []);
 
   const handleAge = (next: number) => {
     if (!gradeTouched) setGrade(gradeFromAge(next));
     setAge(next);
   };
 
-  const persistVoice = (enabled: boolean, rate: number) => {
-    saveSpeechSettings({ enabled, rate });
+  const persistVoice = (patch: Partial<SpeechSettings>) => {
+    saveSpeechSettings({
+      enabled: patch.enabled ?? voiceEnabled,
+      rate: patch.rate ?? voiceSpeed,
+      pitch: patch.pitch ?? voicePitch,
+      engine: patch.engine ?? engine,
+      voiceURI: patch.voiceURI ?? voiceURI,
+      yandexVoice: patch.yandexVoice ?? yandexVoice,
+    });
   };
 
   const handleSave = () => {
     saveYandexConfig({ apiKey, folderId });
-    persistVoice(voiceEnabled, voiceSpeed);
+    persistVoice({});
     if (profile && name) {
       onUpdateProfile(clampProfile({ ...profile, name, age, grade }));
-      speak('Настройки сохранены! Продолжаем!', { force: true });
+      speak('Настройки сохранены. Продолжаем.', { force: true });
     }
     onBack();
   };
 
   const handleTestVoice = () => {
-    speak(`Привет, ${name || 'друг'}! Меня зовут МатБот. Я помогу тебе стать мастером математики!`, {
-      rate: voiceSpeed,
-      force: true,
-    });
+    persistVoice({});
+    speak(
+      `Привет, ${name || 'друг'}. Это проверка голоса. Семь умножить на восемь равно пятьдесят шесть.`,
+      {
+        rate: voiceSpeed,
+        pitch: voicePitch,
+        voice: voiceURI,
+        force: true,
+      }
+    );
   };
 
+  const bestHint = pickBestRussianVoice(browserVoices.map(fromSpeechSynthesisVoice));
+
   return (
-    <div className={`min-h-screen flex flex-col items-center justify-center p-4 theme-${theme} relative`}>
-      <div className="w-full max-w-md">
+    <div className={`min-h-screen flex flex-col items-center justify-center p-4 theme-${theme} relative overflow-y-auto`}>
+      <div className="w-full max-w-md py-6">
         <h1 className="font-orbitron text-3xl neon-text-purple text-center mb-8">
           ⚙️ НАСТРОЙКИ
         </h1>
@@ -125,7 +155,7 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
                 onClick={() => {
                   const next = !voiceEnabled;
                   setVoiceEnabled(next);
-                  persistVoice(next, voiceSpeed);
+                  persistVoice({ enabled: next });
                 }}
                 className={`px-4 py-2 rounded-lg font-bold transition-all ${voiceEnabled ? 'bg-green-500/30 border border-green-400 text-green-400' : 'bg-red-500/30 border border-red-400 text-red-400'}`}
               >
@@ -139,21 +169,100 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
               </button>
             </div>
             {voiceEnabled && (
-              <div>
-                <label className="text-white/60 text-sm block mb-1">Скорость речи: {voiceSpeed}</label>
-                <input
-                  type="range"
-                  min="0.5"
-                  max="1.5"
-                  step="0.1"
-                  value={voiceSpeed}
-                  onChange={(e) => {
-                    const next = parseFloat(e.target.value);
-                    setVoiceSpeed(next);
-                    persistVoice(voiceEnabled, next);
-                  }}
-                  className="w-full h-2 bg-white/20 rounded-lg appearance-none cursor-pointer accent-[#39ff14]"
-                />
+              <div className="space-y-3">
+                <div>
+                  <label className="text-white/60 text-sm block mb-1">Откуда голос</label>
+                  <select
+                    value={engine}
+                    onChange={(e) => {
+                      const next = e.target.value as SpeechEngine;
+                      setEngine(next);
+                      persistVoice({ engine: next });
+                    }}
+                    className="w-full bg-black/50 border border-white/20 rounded-lg p-2 text-white font-nunito text-sm"
+                  >
+                    <option value="auto">Авто: Яндекс, если ключ есть, иначе браузер</option>
+                    <option value="browser">Только голос браузера (бесплатно)</option>
+                    <option value="yandex">Яндекс SpeechKit (нужен ключ)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-white/60 text-sm block mb-1">Голос браузера</label>
+                  <select
+                    value={voiceURI}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setVoiceURI(next);
+                      persistVoice({ voiceURI: next });
+                    }}
+                    className="w-full bg-black/50 border border-white/20 rounded-lg p-2 text-white font-nunito text-sm"
+                  >
+                    <option value="">Авто: самый естественный русский</option>
+                    {browserVoices.map((voice) => (
+                      <option key={voice.voiceURI} value={voice.voiceURI}>
+                        {voice.name} ({voice.lang})
+                      </option>
+                    ))}
+                  </select>
+                  {bestHint && !voiceURI && (
+                    <p className="text-white/40 text-xs mt-1">Сейчас выбран: {bestHint.name}</p>
+                  )}
+                </div>
+                <div>
+                  <label className="text-white/60 text-sm block mb-1">Голос Яндекса</label>
+                  <select
+                    value={yandexVoice}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setYandexVoice(next);
+                      persistVoice({ yandexVoice: next });
+                    }}
+                    className="w-full bg-black/50 border border-white/20 rounded-lg p-2 text-white font-nunito text-sm"
+                  >
+                    {YANDEX_TTS_VOICES.map((voice) => (
+                      <option key={voice.id} value={voice.id}>
+                        {voice.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-white/40 text-xs mt-1">
+                    {cloudReady
+                      ? 'Ключ найден, и приложение запущено на компьютере — тест пойдёт через SpeechKit.'
+                      : 'Без ключа или на сайте GitHub Pages работает только голос браузера. SpeechKit — платный сервис Яндекса.'}
+                  </p>
+                </div>
+                <div>
+                  <label className="text-white/60 text-sm block mb-1">Скорость: {voiceSpeed}</label>
+                  <input
+                    type="range"
+                    min="0.5"
+                    max="1.5"
+                    step="0.1"
+                    value={voiceSpeed}
+                    onChange={(e) => {
+                      const next = parseFloat(e.target.value);
+                      setVoiceSpeed(next);
+                      persistVoice({ rate: next });
+                    }}
+                    className="w-full h-2 bg-white/20 rounded-lg appearance-none cursor-pointer accent-[#39ff14]"
+                  />
+                </div>
+                <div>
+                  <label className="text-white/60 text-sm block mb-1">Высота: {voicePitch}</label>
+                  <input
+                    type="range"
+                    min="0.8"
+                    max="1.2"
+                    step="0.05"
+                    value={voicePitch}
+                    onChange={(e) => {
+                      const next = parseFloat(e.target.value);
+                      setVoicePitch(next);
+                      persistVoice({ pitch: next });
+                    }}
+                    className="w-full h-2 bg-white/20 rounded-lg appearance-none cursor-pointer accent-[#39ff14]"
+                  />
+                </div>
               </div>
             )}
           </div>
@@ -164,7 +273,7 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
               🤖 ПОДКЛЮЧЕНИЕ ИИ (ЯНДЕКС)
             </label>
             <p className="text-white/60 text-sm mb-2">
-              Ключ и ID каталога нужны для кнопки «Подробнее с ИИ Яндекса». В GitHub они не отправляются.
+              Один ключ и ID каталога нужны для кнопки «Подробнее с ИИ Яндекса» и для живого голоса SpeechKit. В GitHub они не отправляются. Это платные сервисы Яндекса. Для речи у сервисного аккаунта нужна роль ai.speechkit-tts.user, для объяснений — ai.languageModels.user.
             </p>
             <input
               type="password"
@@ -183,7 +292,7 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
               className="w-full bg-black/50 border border-white/20 rounded-lg p-2 text-white font-nunito text-sm focus:outline-none focus:border-[#ff00e4]"
             />
             <p className="text-white/40 text-xs mt-2">
-              Сохраняется только в этом браузере. У сервисного аккаунта должна быть роль ai.languageModels.user.
+              Сохраняется только в этом браузере. На опубликованной странице запросы к Яндексу браузер блокирует — там остаётся голос Chrome.
             </p>
           </div>
 

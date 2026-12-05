@@ -11,14 +11,27 @@ import ResultsScreen from './components/ResultsScreen';
 import NewGameScreen from './components/NewGameScreen';
 
 import PuzzleScreen from './components/PuzzleScreen';
+import TopicHubScreen, { PracticeLaunch } from './components/TopicHubScreen';
 
-type AppScreen = 'start' | 'newgame' | 'settings' | 'test' | 'quest' | 'results' | 'exit' | 'confirm-reset' | 'puzzles';
+type AppScreen =
+  | 'start'
+  | 'newgame'
+  | 'settings'
+  | 'test'
+  | 'quest'
+  | 'results'
+  | 'exit'
+  | 'confirm-reset'
+  | 'puzzles'
+  | 'topics'
+  | 'practice';
 
 export default function App() {
   const [screen, setScreen] = useState<AppScreen>('start');
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [theme, setTheme] = useState<Theme>('minecraft');
   const [questFocus, setQuestFocus] = useState<QuestFocus>('mixed');
+  const [practice, setPractice] = useState<PracticeLaunch | null>(null);
 
   // Загрузка данных при старте
   useEffect(() => {
@@ -90,6 +103,14 @@ export default function App() {
   const handleOpenPuzzles = () => {
     if (profile) {
       setScreen('puzzles');
+    } else {
+      setScreen('newgame');
+    }
+  };
+
+  const handleOpenTopics = () => {
+    if (profile) {
+      setScreen('topics');
     } else {
       setScreen('newgame');
     }
@@ -213,6 +234,7 @@ export default function App() {
           onNewGame={handleNewGameAction}
           onExit={handleExit}
           onPuzzles={handleOpenPuzzles}
+          onChooseTopic={handleOpenTopics}
           onStartTables={() => {
             setQuestFocus('multiplication_table');
             setScreen('quest');
@@ -282,10 +304,41 @@ export default function App() {
           }}
           onRetest={() => setScreen('test')}
           onPuzzles={() => setScreen('puzzles')}
+          onChooseTopic={handleOpenTopics}
           onUpdateProfile={handleUpdateProfile}
           theme={theme}
         />
       ) : null;
+    case 'topics':
+      return profile ? (
+        <TopicHubScreen
+          profile={profile}
+          theme={theme}
+          onBack={() => setScreen('start')}
+          onPractice={(launch) => {
+            setPractice(launch);
+            setQuestFocus(launch.topic);
+            setScreen('practice');
+          }}
+        />
+      ) : (
+        <NeedHero theme={theme} onCreate={() => setScreen('newgame')} />
+      );
+    case 'practice':
+      return profile && practice ? (
+        <QuestScreen
+          profile={profile}
+          onUpdateProfile={handleUpdateProfile}
+          onBack={() => setScreen('topics')}
+          theme={theme}
+          focus={practice.topic}
+          questionsPerRound={5}
+          practiceTier={practice.tier}
+          variant="practice"
+        />
+      ) : (
+        <NeedHero theme={theme} onCreate={() => setScreen('newgame')} />
+      );
     case 'puzzles':
       return profile ? (
         <PuzzleScreen
@@ -309,7 +362,7 @@ function NeedHero({ theme, onCreate }: { theme: Theme; onCreate: () => void }) {
         <div className="text-5xl mb-4">🦸</div>
         <h2 className="font-orbitron text-xl neon-text-blue mb-3">СНАЧАЛА СОЗДАЙ ГЕРОЯ</h2>
         <p className="font-nunito text-white/80 mb-6">
-          Чтобы идти в квест или решать головоломки, нужно имя и класс.
+          Чтобы идти в квест, выбрать тему или решать головоломки, нужно имя и класс.
         </p>
         <button onClick={onCreate} className="neon-btn-green w-full">
           СОЗДАТЬ ГЕРОЯ

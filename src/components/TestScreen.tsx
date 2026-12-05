@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Theme, Question, StudentProfile } from '../types';
 import { testQuestions, figureQuestions, advancedQuestions } from '../data/questions';
-import { getPraise, getEncouragement, getFamousPerson } from '../data/motivation';
+import { getEncouragement, getFamousPerson, getPraiseFor } from '../data/motivation';
 import { useSpeech } from '../hooks/useSpeech';
 import confetti from 'canvas-confetti';
 import FigureDisplay from './FigureDisplay';
@@ -37,6 +37,7 @@ export default function TestScreen({ profile, onComplete, theme }: TestScreenPro
   const [showResult, setShowResult] = useState(false);
   const [showFact, setShowFact] = useState(false);
   const [showExplain, setShowExplain] = useState(false);
+  const [feedbackLine, setFeedbackLine] = useState('');
   const [streak, setStreak] = useState(0);
   const [testQuestions_shuffled, setTestQuestions_shuffled] = useState<Question[]>([]);
   const { speak } = useSpeech();
@@ -74,7 +75,13 @@ export default function TestScreen({ profile, onComplete, theme }: TestScreenPro
       const newStreak = streak + 1;
       setStreak(newStreak);
       
-      const praise = getPraise();
+      const praise = getPraiseFor({
+        theme,
+        isDiagnostic: true,
+        streak: newStreak,
+        personalBest: newStreak >= 3 && newStreak % 3 === 0,
+      });
+      setFeedbackLine(praise);
       speak(praise);
       
       // Конфетти за серию правильных ответов
@@ -89,6 +96,7 @@ export default function TestScreen({ profile, onComplete, theme }: TestScreenPro
     } else {
       setStreak(0);
       const encouragement = getEncouragement();
+      setFeedbackLine(encouragement);
       speak(encouragement);
     }
   };
@@ -98,6 +106,7 @@ export default function TestScreen({ profile, onComplete, theme }: TestScreenPro
     setShowResult(false);
     setShowFact(false);
     setShowExplain(false);
+    setFeedbackLine('');
 
     if (currentQ + 1 >= totalQuestions) {
       // Определяем уровень
@@ -118,7 +127,7 @@ export default function TestScreen({ profile, onComplete, theme }: TestScreenPro
         else if (percentage >= 0.3) level = 2;
       }
       
-      speak(`Тест завершён! Ты ответил правильно на ${score} из ${totalQuestions}. Отличный результат!`);
+      speak(`Тест завершён. Правильных ответов: ${score} из ${totalQuestions}.`);
       confetti({ particleCount: 150, spread: 100, origin: { y: 0.5 } });
       onComplete(score, totalQuestions, level);
     } else {
@@ -209,7 +218,7 @@ export default function TestScreen({ profile, onComplete, theme }: TestScreenPro
           <div className="mb-6 animate-[fadeIn_0.3s_ease-in]">
             <div className={`rounded-xl p-4 ${selected === question.correct ? 'bg-green-500/10 border border-green-500/30' : 'bg-orange-500/10 border border-orange-500/30'}`}>
               <p className="text-white font-nunito font-bold mb-1">
-                {selected === question.correct ? '✅ Правильно!' : '❌ Не совсем...'}
+                {feedbackLine || (selected === question.correct ? 'Верно.' : 'Пока не то.')}
               </p>
               {showExplain ? (
                 <p className="text-white/80 text-sm">{question.explanation}</p>

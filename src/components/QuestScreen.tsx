@@ -6,6 +6,7 @@ import {
   MeasuresDrillState,
   TableDrillState,
   Theme,
+  Tier,
   TopicId,
 } from '../types';
 import {
@@ -16,6 +17,8 @@ import {
   TOPIC_LABELS,
 } from '../data/generators';
 import { updateStudentProfile } from '../hooks/useAdaptiveLogic';
+import { getEncouragement, getPraiseFor } from '../data/motivation';
+import { useSpeech } from '../hooks/useSpeech';
 import YandexExplain from './YandexExplain';
 
 const QUESTIONS_PER_ROUND = 7;
@@ -33,6 +36,9 @@ interface QuestScreenProps {
   onBack: () => void;
   theme: Theme;
   focus?: QuestFocus;
+  questionsPerRound?: number;
+  practiceTier?: Tier;
+  variant?: 'quest' | 'practice';
 }
 
 export default function QuestScreen({
@@ -41,6 +47,9 @@ export default function QuestScreen({
   onBack,
   theme,
   focus = 'mixed',
+  questionsPerRound = QUESTIONS_PER_ROUND,
+  practiceTier,
+  variant = 'quest',
 }: QuestScreenProps) {
   const [question, setQuestion] = useState<AdaptiveQuestion | null>(null);
   const [userAnswer, setUserAnswer] = useState('');
@@ -55,6 +64,8 @@ export default function QuestScreen({
   const [helpStep, setHelpStep] = useState(0);
   const [showAnswer, setShowAnswer] = useState(false);
   const [showMethod, setShowMethod] = useState(false);
+  const [praiseLine, setPraiseLine] = useState('');
+  const { speak } = useSpeech();
 
   const lastTemplateId = useRef<string | null>(null);
   const lastTopic = useRef<TopicId | null>(null);
@@ -66,7 +77,7 @@ export default function QuestScreen({
   const generateNewQuestion = (index = roundIndex) => {
     const p = profileRef.current;
     const topic = pickNextTopic(p, lastTopic.current, index, focus);
-    let tier = getTopicTier(p, topic);
+    let tier = practiceTier ?? getTopicTier(p, topic);
     const seqIn = sequentialRef.current ?? profileRef.current.tableDrill ?? null;
     if (focus === 'multiplication_table' && topic === 'multiplication_table' && !seqIn?.orderPassDone) {
       tier = 1;
@@ -112,6 +123,7 @@ export default function QuestScreen({
     setHelpStep(0);
     setShowAnswer(false);
     setShowMethod(false);
+    setPraiseLine('');
   };
 
   useEffect(() => {
@@ -119,14 +131,35 @@ export default function QuestScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (question) speak(question.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [question?.id]);
+
   const finishAnswer = (isCorrect: boolean, secondTry: boolean) => {
     if (!question) return;
     const prevTier = getTopicTier(profile, question.topic);
     const xp = isCorrect ? (secondTry ? 6 : 12) : 0;
+    const prevBest = profile.bestStreak ?? 0;
     const updated = updateStudentProfile(profile, question.topic, isCorrect, xp);
     const nextTier = getTopicTier(updated, question.topic);
     setTierJustUp(isCorrect && nextTier > prevTier);
-    if (isCorrect) setRoundCorrect((n) => n + 1);
+    if (isCorrect) {
+      setRoundCorrect((n) => n + 1);
+      const line = getPraiseFor({
+        theme,
+        tier: question.tier,
+        helpUsed: secondTry || helpStep > 0,
+        streak: updated.streak,
+        topicStreak: updated.topicStreak?.[question.topic] ?? 0,
+        cameBack: status === 'retry',
+        personalBest: updated.streak >= 3 && updated.streak > prevBest,
+      });
+      setPraiseLine(line);
+      speak(line);
+    } else {
+      setPraiseLine('');
+    }
     onUpdateProfile(updated);
     setStatus(isCorrect ? 'correct' : 'wrong');
   };
@@ -145,6 +178,7 @@ export default function QuestScreen({
 
     setStatus('retry');
     setUserAnswer('');
+    speak(getEncouragement());
   };
 
   const askHelp = () => {
@@ -158,7 +192,13 @@ export default function QuestScreen({
   };
 
   const handleNext = () => {
-    if (roundIndex + 1 >= QUESTIONS_PER_ROUND) {
+    if (roundIndex + 1 >= questionsPerRound) {
+      if (variant === 'practice' && focus !== 'mixed') {
+        const prev = profileRef.current;
+        if (!prev.topicsCompleted.includes(focus)) {
+          onUpdateProfile({ ...prev, topicsCompleted: [...prev.topicsCompleted, focus] });
+        }
+      }
       setRoundDone(true);
       return;
     }
@@ -179,11 +219,13 @@ export default function QuestScreen({
           <p className="text-5xl mb-4">Готово</p>
           <h2 className="font-nunito text-2xl neon-text-green mb-3 font-bold">Раунд завершён</h2>
           <p className="font-nunito text-white/80 mb-6">
-            Верных решений: {roundCorrect} из {QUESTIONS_PER_ROUND}.
-            Короткая серия — как раз чтобы не устать и захотеть ещё.
+            Верных решений: {roundCorrect} из {questionsPerRound}.
+            {variant === 'practice'
+              ? ' Можно повторить тему или взять её чуть глубже.'
+              : ' Короткая серия — как раз чтобы не устать и захотеть ещё.'}
           </p>
           <button onClick={onBack} className="neon-btn-green w-full py-4">
-            К приключениям
+            {variant === 'practice' ? 'К темам' : 'К приключениям'}
           </button>
         </div>
       </div>
@@ -213,11 +255,16 @@ export default function QuestScreen({
             </span>
           </div>
           <div className="font-digits text-sm text-white/70">
-            {roundIndex + 1}/{QUESTIONS_PER_ROUND}
+            {roundIndex + 1}/{questionsPerRound}
           </div>
         </div>
 
-        {focus === 'multiplication_table' && (
+        {variant === 'practice' && (
+          <p className="text-center text-yellow-200/80 font-nunito text-sm mb-3">
+            Практика: {TOPIC_LABELS[question.topic]}. Квест со смешанными сюжетами остаётся на главной.
+          </p>
+        )}
+        {focus === 'multiplication_table' && variant !== 'practice' && (
           <p className="text-center text-yellow-200/80 font-nunito text-sm mb-3">
             Тренировка таблицы: по порядку, вразнобой и наоборот — как настоящая разминка мозга.
           </p>
@@ -295,7 +342,7 @@ export default function QuestScreen({
               )}
               {locked && (
                 <button type="button" onClick={handleNext} className="neon-btn-pink w-full py-4 text-lg font-bold">
-                  {roundIndex + 1 >= QUESTIONS_PER_ROUND ? 'Завершить раунд' : 'Дальше'}
+                  {roundIndex + 1 >= questionsPerRound ? 'Завершить раунд' : 'Дальше'}
                 </button>
               )}
             </div>
@@ -331,7 +378,7 @@ export default function QuestScreen({
 
           {status === 'correct' && (
             <div className="mt-6 p-4 bg-green-500/20 border border-green-400 rounded-xl text-left">
-              <p className="text-green-300 text-xl font-nunito font-bold mb-2">Верно.</p>
+              <p className="text-green-300 text-xl font-nunito font-bold mb-2">{praiseLine || 'Верно.'}</p>
               {showMethod ? (
                 <p className="text-white/80 font-nunito text-sm whitespace-pre-line">{question.explanation}</p>
               ) : (

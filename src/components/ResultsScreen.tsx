@@ -13,11 +13,12 @@ interface ResultsScreenProps {
   onStartMeasures: () => void;
   onRetest: () => void;
   onPuzzles: () => void;
+  onChooseTopic: () => void;
   onUpdateProfile: (profile: StudentProfile) => void;
   theme: Theme;
 }
 
-export default function ResultsScreen({ profile, onBack, onStartQuest, onStartTables, onStartMeasures, onRetest, onPuzzles, onUpdateProfile, theme }: ResultsScreenProps) {
+export default function ResultsScreen({ profile, onBack, onStartQuest, onStartTables, onStartMeasures, onRetest, onPuzzles, onChooseTopic, onUpdateProfile, theme }: ResultsScreenProps) {
   const { speak } = useSpeech();
   const [confirmAdvanced, setConfirmAdvanced] = useState(false);
   const savedTests = loadData().testResults;
@@ -203,6 +204,13 @@ export default function ResultsScreen({ profile, onBack, onStartQuest, onStartTa
             ПЕРЕТЕСТ
           </button>
         </div>
+
+        <button onClick={onChooseTopic} className="neon-btn w-full mb-4">
+          📘 ВЫБРАТЬ ТЕМУ
+        </button>
+        <p className="text-white/40 text-xs text-center -mt-3 mb-4">
+          Повторить правило и потренировать одну тему, не смешивая сюжеты квеста
+        </p>
 
         <button onClick={onStartTables} className="neon-btn w-full mb-4">
           ТАБЛИЦА УМНОЖЕНИЯ

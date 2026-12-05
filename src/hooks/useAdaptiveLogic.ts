@@ -60,6 +60,7 @@ export function updateStudentProfile(
   topicStreak[topic] = streak;
   topicMistakes[topic] = misses;
 
+  const nextStreak = isCorrect ? base.streak + 1 : 0;
   let next: StudentProfile = {
     ...base,
     currentTier: nextTiers,
@@ -67,7 +68,8 @@ export function updateStudentProfile(
     topicMistakes,
     topicCorrect,
     weakTopics,
-    streak: isCorrect ? base.streak + 1 : 0,
+    streak: nextStreak,
+    bestStreak: Math.max(base.bestStreak ?? 0, nextStreak),
     totalCorrect: base.totalCorrect + (isCorrect ? 1 : 0),
     totalAttempted: base.totalAttempted + 1,
     lastSession: new Date().toISOString(),

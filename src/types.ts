@@ -49,6 +49,8 @@ export interface StudentProfile {
   /** Результат последней диагностики. Не влияет на XP. */
   lastTestScore?: number;
   lastTestTotal?: number;
+  /** Лучшая общая серия верных ответов. Старые сохранения без поля считаются 0. */
+  bestStreak?: number;
   /** @deprecated use topicStreak */
   tierStreak?: number;
   /** @deprecated use topicMistakes */

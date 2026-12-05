@@ -1,8 +1,8 @@
 import { useCallback, useRef } from 'react';
 import { loadSpeechSettings } from '../data/speech';
-
-// Используем Web Speech API как доступную альтернативу Yandex SpeechKit
-// Структура позволяет легко подключить Yandex SpeechKit при наличии API-ключа
+import { toSpokenRussian } from '../data/speakText';
+import { fromSpeechSynthesisVoice, pickBestRussianVoice } from '../data/voices';
+import { synthesizeYandexSpeech, yandexTtsAvailableHere } from '../data/yandexTts';
 
 interface SpeechOptions {
   rate?: number;
@@ -13,6 +13,41 @@ interface SpeechOptions {
   force?: boolean;
 }
 
+let currentAudio: HTMLAudioElement | null = null;
+let speakToken = 0;
+
+function stopPlayback() {
+  currentAudio?.pause();
+  currentAudio = null;
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+}
+
+export function loadBrowserVoices(): Promise<SpeechSynthesisVoice[]> {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return Promise.resolve([]);
+  }
+  const synth = window.speechSynthesis;
+  const current = synth.getVoices();
+  if (current.length > 0) return Promise.resolve(current);
+  return new Promise((resolve) => {
+    const finish = () => resolve(synth.getVoices());
+    synth.addEventListener('voiceschanged', finish, { once: true });
+    window.setTimeout(finish, 700);
+  });
+}
+
+function pickUtteranceVoice(
+  voices: SpeechSynthesisVoice[],
+  preferredURI?: string
+): SpeechSynthesisVoice | undefined {
+  const mapped = voices.map(fromSpeechSynthesisVoice);
+  const best = pickBestRussianVoice(mapped, preferredURI);
+  if (!best) return undefined;
+  return voices.find((voice) => voice.voiceURI === best.voiceURI);
+}
+
 export function useSpeech() {
   const isSpeakingRef = useRef(false);
 
@@ -20,37 +55,78 @@ export function useSpeech() {
     const prefs = loadSpeechSettings();
     if (!prefs.enabled && !options.force) return;
 
-    if (!('speechSynthesis' in window)) {
-      console.warn('Speech synthesis not supported');
+    const spoken = toSpokenRussian(text);
+    if (!spoken) return;
+
+    const token = ++speakToken;
+    stopPlayback();
+
+    const useYandex =
+      (prefs.engine === 'yandex' || prefs.engine === 'auto') && yandexTtsAvailableHere();
+
+    const playBrowser = async () => {
+      if (!('speechSynthesis' in window)) {
+        console.warn('Speech synthesis not supported');
+        return;
+      }
+      const voices = await loadBrowserVoices();
+      if (token !== speakToken) return;
+      const utterance = new SpeechSynthesisUtterance(spoken);
+      utterance.rate = options.rate ?? prefs.rate;
+      utterance.pitch = options.pitch ?? prefs.pitch;
+      utterance.volume = options.volume || 1;
+      utterance.lang = options.lang || 'ru-RU';
+      const chosen = pickUtteranceVoice(voices, options.voice || prefs.voiceURI);
+      if (chosen) utterance.voice = chosen;
+      utterance.onstart = () => {
+        isSpeakingRef.current = true;
+      };
+      utterance.onend = () => {
+        isSpeakingRef.current = false;
+      };
+      utterance.onerror = () => {
+        isSpeakingRef.current = false;
+      };
+      isSpeakingRef.current = true;
+      window.speechSynthesis.speak(utterance);
+    };
+
+    if (useYandex) {
+      void synthesizeYandexSpeech(spoken, {
+        voice: prefs.yandexVoice,
+        rate: options.rate ?? prefs.rate,
+      })
+        .then((blob) => {
+          if (token !== speakToken) return;
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          currentAudio = audio;
+          audio.onended = () => {
+            URL.revokeObjectURL(url);
+            if (currentAudio === audio) currentAudio = null;
+            isSpeakingRef.current = false;
+          };
+          audio.onerror = () => {
+            URL.revokeObjectURL(url);
+            isSpeakingRef.current = false;
+            void playBrowser();
+          };
+          isSpeakingRef.current = true;
+          return audio.play();
+        })
+        .catch(() => {
+          if (token !== speakToken) return;
+          void playBrowser();
+        });
       return;
     }
 
-    // Остановить предыдущее воспроизведение
-    window.speechSynthesis.cancel();
-
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.rate = options.rate ?? prefs.rate;
-    utterance.pitch = options.pitch || 1.1;
-    utterance.volume = options.volume || 1;
-    utterance.lang = options.lang || 'ru-RU';
-
-    // Попробовать найти русский голос
-    const voices = window.speechSynthesis.getVoices();
-    const russianVoice = voices.find(v => v.lang.startsWith('ru'));
-    if (russianVoice) {
-      utterance.voice = russianVoice;
-    }
-
-    utterance.onstart = () => { isSpeakingRef.current = true; };
-    utterance.onend = () => { isSpeakingRef.current = false; };
-    utterance.onerror = () => { isSpeakingRef.current = false; };
-
-    isSpeakingRef.current = true;
-    window.speechSynthesis.speak(utterance);
+    void playBrowser();
   }, []);
 
   const stop = useCallback(() => {
-    window.speechSynthesis.cancel();
+    speakToken += 1;
+    stopPlayback();
     isSpeakingRef.current = false;
   }, []);
 
@@ -59,23 +135,21 @@ export function useSpeech() {
   return { speak, stop, isSpeaking };
 }
 
-// Yandex SpeechKit конфигурация (для будущего подключения)
 export const yandexSpeechKitConfig = {
-  apiKey: '', // Вставьте API-ключ Yandex Cloud
-  folderId: '', // ID каталога
-  voice: 'filipp', // filipp, alena, oksana, jane, omazh, zahar, ermil
-  emotion: 'good', // neutral, good, evil
+  apiKey: '',
+  folderId: '',
+  voice: 'alena',
+  emotion: 'good',
   lang: 'ru-RU',
-  speed: 0.9,
-  format: 'lpcm',
+  speed: 0.92,
+  format: 'mp3',
   sampleRate: '48000',
 };
 
-// Yandex GPT конфигурация (для будущего подключения)
 export const yandexGPTConfig = {
   apiKey: '',
   folderId: '',
-  modelUri: '', // gpt://<folderId>/yandexgpt-lite
+  modelUri: '',
   temperature: 0.6,
   maxTokens: 2000,
 };

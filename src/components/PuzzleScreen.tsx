@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Theme, StudentProfile, Question } from '../types';
 import { getPuzzlesByCategory, getRandomPuzzles } from '../data/puzzles';
-import { getPraise, getEncouragement } from '../data/motivation';
+import { getEncouragement, getPraiseFor } from '../data/motivation';
 import { useSpeech } from '../hooks/useSpeech';
 import { saveProfile, addXP } from '../store';
 import confetti from 'canvas-confetti';
@@ -86,7 +86,7 @@ export default function PuzzleScreen({ profile, onUpdateProfile, onBack, theme }
       const xpGain = 15; // Головоломки дают больше XP
       setSessionXP(prev => prev + xpGain);
       
-      const praise = getPraise();
+      const praise = getPraiseFor({ theme, isPuzzle: true, streak: newScore });
       speak(praise);
       confetti({ particleCount: 60, spread: 70, origin: { y: 0.7 } });
     } else {
@@ -113,7 +113,7 @@ export default function PuzzleScreen({ profile, onUpdateProfile, onBack, theme }
       
       if (score === puzzles.length) {
         confetti({ particleCount: 200, spread: 120, origin: { y: 0.5 } });
-        speak('Невероятно! Все головоломки разгаданы! Ты настоящий гений!');
+        speak('Все головоломки этого набора разгаданы.');
       } else {
         confetti({ particleCount: 100, spread: 90, origin: { y: 0.5 } });
         speak(`Отлично! Ты решил ${score} из ${puzzles.length} головоломок!`);
