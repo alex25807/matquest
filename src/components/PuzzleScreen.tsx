@@ -86,7 +86,7 @@ export default function PuzzleScreen({ profile, onUpdateProfile, onBack, theme }
       const xpGain = 15; // Головоломки дают больше XP
       setSessionXP(prev => prev + xpGain);
       
-      const praise = getPraiseFor({ theme, isPuzzle: true, streak: newScore });
+      const praise = getPraiseFor({ isPuzzle: true });
       speak(praise);
       confetti({ particleCount: 60, spread: 70, origin: { y: 0.7 } });
     } else {

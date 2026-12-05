@@ -76,10 +76,7 @@ export default function TestScreen({ profile, onComplete, theme }: TestScreenPro
       setStreak(newStreak);
       
       const praise = getPraiseFor({
-        theme,
         isDiagnostic: true,
-        streak: newStreak,
-        personalBest: newStreak >= 3 && newStreak % 3 === 0,
       });
       setFeedbackLine(praise);
       speak(praise);
