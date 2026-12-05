@@ -17,7 +17,7 @@ import {
   TOPIC_LABELS,
 } from '../data/generators';
 import { updateStudentProfile } from '../hooks/useAdaptiveLogic';
-import { getEncouragement, getPraiseFor } from '../data/motivation';
+import { getEncouragement, getPraiseFor, RECORD_SUMMARY_LINE, shouldAnnounceStreakRecord } from '../data/motivation';
 import { parseWholeAnswer } from '../data/answerParse';
 import { useSpeech } from '../hooks/useSpeech';
 import YandexExplain from './YandexExplain';
@@ -59,6 +59,7 @@ export default function QuestScreen({
   const [showAnswer, setShowAnswer] = useState(false);
   const [showMethod, setShowMethod] = useState(false);
   const [praiseLine, setPraiseLine] = useState('');
+  const [recordSummary, setRecordSummary] = useState('');
   const { speak } = useSpeech();
 
   const lastTemplateId = useRef<string | null>(null);
@@ -67,6 +68,8 @@ export default function QuestScreen({
   const measuresRef = useRef<MeasuresDrillState | null>(null);
   const profileRef = useRef(profile);
   profileRef.current = profile;
+  const roundStartBestRef = useRef(profile.bestStreak ?? 0);
+  const peakStreakRef = useRef(profile.streak ?? 0);
 
   const generateNewQuestion = (index = roundIndex) => {
     const p = profileRef.current;
@@ -134,20 +137,14 @@ export default function QuestScreen({
     if (!question) return;
     const prevTier = getTopicTier(profile, question.topic);
     const xp = isCorrect ? (secondTry ? 6 : 12) : 0;
-    const prevBest = profile.bestStreak ?? 0;
     const updated = updateStudentProfile(profile, question.topic, isCorrect, xp);
     const nextTier = getTopicTier(updated, question.topic);
     setTierJustUp(isCorrect && nextTier > prevTier);
     if (isCorrect) {
       setRoundCorrect((n) => n + 1);
+      peakStreakRef.current = Math.max(peakStreakRef.current, updated.streak);
       const line = getPraiseFor({
-        theme,
-        tier: question.tier,
-        helpUsed: secondTry || helpStep > 0,
-        streak: updated.streak,
-        topicStreak: updated.topicStreak?.[question.topic] ?? 0,
         cameBack: status === 'retry',
-        personalBest: updated.streak >= 3 && updated.streak > prevBest,
       });
       setPraiseLine(line);
       speak(line);
@@ -193,6 +190,10 @@ export default function QuestScreen({
           onUpdateProfile({ ...prev, topicsCompleted: [...prev.topicsCompleted, focus] });
         }
       }
+      if (shouldAnnounceStreakRecord(roundStartBestRef.current, peakStreakRef.current)) {
+        setRecordSummary(RECORD_SUMMARY_LINE);
+        speak(RECORD_SUMMARY_LINE);
+      }
       setRoundDone(true);
       return;
     }
@@ -214,6 +215,7 @@ export default function QuestScreen({
           <h2 className="font-nunito text-2xl neon-text-green mb-3 font-bold">Раунд завершён</h2>
           <p className="font-nunito text-white/80 mb-6">
             Верных решений: {roundCorrect} из {questionsPerRound}.
+            {recordSummary ? ` ${recordSummary}` : ''}
             {variant === 'practice'
               ? ' Можно повторить тему или взять её чуть глубже.'
               : ' Короткая серия — как раз чтобы не устать и захотеть ещё.'}
