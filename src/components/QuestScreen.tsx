@@ -18,17 +18,11 @@ import {
 } from '../data/generators';
 import { updateStudentProfile } from '../hooks/useAdaptiveLogic';
 import { getEncouragement, getPraiseFor } from '../data/motivation';
+import { parseWholeAnswer } from '../data/answerParse';
 import { useSpeech } from '../hooks/useSpeech';
 import YandexExplain from './YandexExplain';
 
 const QUESTIONS_PER_ROUND = 7;
-
-function parseWholeAnswer(raw: string): number | null {
-  const text = raw.trim();
-  if (!/^\d+$/.test(text)) return null;
-  const value = Number(text);
-  return Number.isInteger(value) ? value : null;
-}
 
 interface QuestScreenProps {
   profile: StudentProfile;
@@ -301,7 +295,10 @@ export default function QuestScreen({
 
           <form onSubmit={handleSubmit} className="space-y-6 max-w-md mx-auto">
             <input
-              type="number"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              spellCheck={false}
               value={userAnswer}
               onChange={(e) => setUserAnswer(e.target.value)}
               disabled={locked}
