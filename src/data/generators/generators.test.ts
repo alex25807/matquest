@@ -41,4 +41,19 @@ describe('adaptive generators', () => {
     expect(wrapped.b).toBe(2);
     expect(wrapped.state.orderPassDone).toBe(true);
   });
+
+  it('does not ask a zero difference when comparing neighbouring products', () => {
+    for (let i = 0; i < 80; i++) {
+      const { question } = generateQuestionForTopic(
+        'multiplication_table',
+        4,
+        'minecraft',
+        'table_near',
+        null,
+        null
+      );
+      if (question.templateId !== 'table_compare') continue;
+      expect(question.answer, question.text).toBeGreaterThan(0);
+    }
+  });
 });

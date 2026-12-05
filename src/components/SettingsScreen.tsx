@@ -3,6 +3,7 @@ import { Theme, StudentProfile } from '../types';
 import { loadBrowserVoices, useSpeech } from '../hooks/useSpeech';
 import { loadYandexConfig, saveYandexConfig } from '../data/yandex';
 import { loadSpeechSettings, saveSpeechSettings, SpeechEngine, SpeechSettings } from '../data/speech';
+import { VOICE_TEST_PHRASE } from '../data/speakText';
 import { YANDEX_TTS_VOICES, yandexTtsAvailableHere } from '../data/yandexTts';
 import { fromSpeechSynthesisVoice, isRussianVoice, pickBestRussianVoice } from '../data/voices';
 import { clampProfile } from '../data/progress';
@@ -70,7 +71,7 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
   const handleTestVoice = () => {
     persistVoice({});
     speak(
-      `Привет, ${name || 'друг'}. Это проверка голоса. Семь умножить на восемь равно пятьдесят шесть.`,
+      `Привет, ${name || 'друг'}. Это проверка голоса. ${VOICE_TEST_PHRASE}`,
       {
         rate: voiceSpeed,
         pitch: voicePitch,
@@ -168,6 +169,9 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
                 ▶ ТЕСТ
               </button>
             </div>
+            <p className="text-white/50 text-xs font-nunito mb-3">
+              Тест произносит «отрезали» и «ещё». На экране ударение не рисуем — только в голосе.
+            </p>
             {voiceEnabled && (
               <div className="space-y-3">
                 <div>

@@ -245,7 +245,8 @@ export function generateMultiplicationQuestion(
       },
       () => {
         const a = random(3, 8);
-        const b = random(3, 8);
+        let b = random(3, 8);
+        if (b === a + 1) b = b >= 8 ? b - 2 : b + 1;
         const left = a * b;
         const right = (a + 1) * (b - 1);
         const diff = Math.abs(left - right);

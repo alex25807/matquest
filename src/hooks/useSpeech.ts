@@ -55,14 +55,14 @@ export function useSpeech() {
     const prefs = loadSpeechSettings();
     if (!prefs.enabled && !options.force) return;
 
-    const spoken = toSpokenRussian(text);
-    if (!spoken) return;
+    const useYandex =
+      (prefs.engine === 'yandex' || prefs.engine === 'auto') && yandexTtsAvailableHere();
+    const yandexSpoken = toSpokenRussian(text, 'yandex');
+    const browserSpoken = toSpokenRussian(text, 'browser');
+    if (!yandexSpoken && !browserSpoken) return;
 
     const token = ++speakToken;
     stopPlayback();
-
-    const useYandex =
-      (prefs.engine === 'yandex' || prefs.engine === 'auto') && yandexTtsAvailableHere();
 
     const playBrowser = async () => {
       if (!('speechSynthesis' in window)) {
@@ -71,7 +71,7 @@ export function useSpeech() {
       }
       const voices = await loadBrowserVoices();
       if (token !== speakToken) return;
-      const utterance = new SpeechSynthesisUtterance(spoken);
+      const utterance = new SpeechSynthesisUtterance(browserSpoken);
       utterance.rate = options.rate ?? prefs.rate;
       utterance.pitch = options.pitch ?? prefs.pitch;
       utterance.volume = options.volume || 1;
@@ -92,7 +92,7 @@ export function useSpeech() {
     };
 
     if (useYandex) {
-      void synthesizeYandexSpeech(spoken, {
+      void synthesizeYandexSpeech(yandexSpoken, {
         voice: prefs.yandexVoice,
         rate: options.rate ?? prefs.rate,
       })
