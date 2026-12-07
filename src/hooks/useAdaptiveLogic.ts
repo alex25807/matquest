@@ -17,13 +17,45 @@ export function ensureAdaptiveFields(profile: StudentProfile): StudentProfile {
   });
 }
 
+export const PRACTICE_COMPLETE_MIN_CORRECT = 3;
+
+/** Тема практики засчитывается, если верных без «Покажи ответ» не меньше порога. */
+export function shouldCompletePracticeTopic(roundCorrect: number, questionsPerRound: number): boolean {
+  const need = Math.min(PRACTICE_COMPLETE_MIN_CORRECT, questionsPerRound);
+  return roundCorrect >= need;
+}
+
+export type ProfileUpdateOptions = {
+  /** Практика «Выбрать тему»: XP и счётчики есть, тир и серии квеста не трогаем. */
+  practice?: boolean;
+};
+
 export function updateStudentProfile(
   profile: StudentProfile,
   topic: TopicId,
   isCorrect: boolean,
-  xpGain = 0
+  xpGain = 0,
+  options?: ProfileUpdateOptions
 ): StudentProfile {
   const base = ensureAdaptiveFields(profile);
+  if (options?.practice) {
+    const topicCorrect = { ...base.topicCorrect };
+    if (isCorrect) {
+      topicCorrect[topic] = (topicCorrect[topic] ?? 0) + 1;
+    }
+    let next: StudentProfile = {
+      ...base,
+      topicCorrect,
+      totalCorrect: base.totalCorrect + (isCorrect ? 1 : 0),
+      totalAttempted: base.totalAttempted + 1,
+      lastSession: new Date().toISOString(),
+    };
+    if (isCorrect && xpGain > 0) {
+      next = addXP(next, xpGain);
+    }
+    return next;
+  }
+
   const floor = floorTierFor(base, topic);
   const currentTier = (base.currentTier?.[topic] || floor) as Tier;
   const nextTiers: Partial<Record<TopicId, Tier>> = { ...base.currentTier };
