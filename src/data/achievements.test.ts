@@ -9,6 +9,7 @@ describe('grantAchievements', () => {
       ...createProfile('Тест', 10, 'minecraft', 4),
       totalCorrect: 12,
       streak: 5,
+      xp: 100,
       level: 2,
       achievements: ['first_correct'],
     };
@@ -29,6 +30,11 @@ describe('grantAchievements', () => {
     expect(granted.lastTestTotal).toBe(10);
     expect(granted.totalCorrect).toBe(0);
     expect(granted.xp).toBe(0);
+  });
+
+  it('does not grant level_up for a high diagnostic level with no XP', () => {
+    const profile = { ...createProfile('Тест', 10, 'minecraft', 4), level: 5, xp: 0 };
+    expect(grantAchievements(profile).achievements).not.toContain('level_up');
   });
 
   it('grants explorer after every topic has a correct answer', () => {
