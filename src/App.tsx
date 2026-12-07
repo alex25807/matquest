@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { Theme, StudentProfile, QuestFocus } from './types';
-import { saveProfile, createProfile, saveTestResult, clearData } from './store';
+import { saveProfile, createProfile, saveTestResult, clearData, mergeLevel } from './store';
 import {
   STORAGE_KEY,
   loadStoredProgress,
@@ -97,7 +97,8 @@ export default function App() {
 
   const handleTestComplete = (score: number, total: number, level: number) => {
     if (profile) {
-      const withTiers = tiersFromTest({ ...profile, level }, score, total);
+      const keptLevel = mergeLevel(profile, level);
+      const withTiers = tiersFromTest({ ...profile, level: keptLevel }, score, total);
       const updated = grantAchievements(withTiers, { testScore: score, testTotal: total });
       setProfile(updated);
       persist(updated);

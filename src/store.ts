@@ -203,11 +203,34 @@ export function createProfile(
   return clampProfile(draft);
 }
 
+export function maxLevelFor(difficultyMode: StudentProfile['difficultyMode']): number {
+  return difficultyMode === 'advanced' ? 6 : 5;
+}
+
+/** Уровень за XP: 100 очков — ступень. Не учитывает диагностику. */
+export function levelFromXp(xp: number, difficultyMode: StudentProfile['difficultyMode'] = 'normal'): number {
+  const raw = Math.floor(Math.max(0, xp) / 100) + 1;
+  return Math.min(maxLevelFor(difficultyMode), Math.max(1, raw));
+}
+
+/**
+ * Уровень героя не падает: берём максимум из уже открытого и нового.
+ * Диагностика поднимает планку, XP тоже, слабый перетест её не опускает.
+ */
+export function mergeLevel(
+  profile: Pick<StudentProfile, 'level' | 'difficultyMode'>,
+  candidate: number
+): number {
+  const cap = maxLevelFor(profile.difficultyMode);
+  const have = Number.isFinite(profile.level) ? profile.level : 1;
+  const next = Number.isFinite(candidate) ? candidate : 1;
+  return Math.min(cap, Math.max(1, have, next));
+}
+
 export function addXP(profile: StudentProfile, amount: number): StudentProfile {
   const newXP = profile.xp + amount;
-  const newLevel = Math.floor(newXP / 100) + 1;
-  const maxLevel = profile.difficultyMode === 'advanced' ? 6 : 5;
-  return { ...profile, xp: newXP, level: Math.min(newLevel, maxLevel) };
+  const fromXp = levelFromXp(newXP, profile.difficultyMode);
+  return { ...profile, xp: newXP, level: mergeLevel(profile, fromXp) };
 }
 
 export function clearData(): void {
