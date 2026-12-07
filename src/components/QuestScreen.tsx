@@ -70,8 +70,9 @@ export default function QuestScreen({
   profileRef.current = profile;
   const roundStartBestRef = useRef(profile.bestStreak ?? 0);
   const peakStreakRef = useRef(profile.streak ?? 0);
+  const spokenIdRef = useRef<string | null>(null);
 
-  const generateNewQuestion = (index = roundIndex) => {
+  const generateNewQuestion = (index = roundIndex, fromGesture = false) => {
     const p = profileRef.current;
     const topic = pickNextTopic(p, lastTopic.current, index, focus);
     let tier = practiceTier ?? getTopicTier(p, topic);
@@ -110,6 +111,8 @@ export default function QuestScreen({
       });
     }
     lastTopic.current = next.topic;
+    spokenIdRef.current = fromGesture ? next.id : spokenIdRef.current;
+    if (fromGesture) speak(next.text);
     setQuestion(next);
     setUserAnswer('');
     setStatus('idle');
@@ -127,11 +130,6 @@ export default function QuestScreen({
     generateNewQuestion(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    if (question) speak(question.text);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [question?.id]);
 
   const finishAnswer = (isCorrect: boolean, secondTry: boolean) => {
     if (!question) return;
@@ -199,7 +197,7 @@ export default function QuestScreen({
     }
     const nextIndex = roundIndex + 1;
     setRoundIndex(nextIndex);
-    generateNewQuestion(nextIndex);
+    generateNewQuestion(nextIndex, true);
   };
 
   const topic = question?.topic;
@@ -303,6 +301,12 @@ export default function QuestScreen({
               spellCheck={false}
               value={userAnswer}
               onChange={(e) => setUserAnswer(e.target.value)}
+              onFocus={() => {
+                if (question && spokenIdRef.current !== question.id) {
+                  spokenIdRef.current = question.id;
+                  speak(question.text);
+                }
+              }}
               disabled={locked}
               placeholder="Ответ числом..."
               className="w-full bg-slate-900/80 text-white text-3xl font-digits p-4 rounded-xl border-2 border-cyan-400/50 focus:border-cyan-400 focus:outline-none text-center disabled:opacity-50"

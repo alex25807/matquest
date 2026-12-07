@@ -58,9 +58,7 @@ export default function TestScreen({ profile, onComplete, theme }: TestScreenPro
     
     const shuffled = allQuestions.sort(() => Math.random() - 0.5);
     setTestQuestions_shuffled(shuffled.slice(0, totalQuestions));
-    const modeText = profile.difficultyMode === 'advanced' ? ' (продвинутый режим!)' : '';
-    speak(`Давай определим твой уровень${modeText}! Отвечай на вопросы, не торопись. Ты справишься!`);
-  }, [speak, profile.difficultyMode, profile.grade]);
+  }, [profile.difficultyMode, profile.grade]);
 
   const question = testQuestions_shuffled[currentQ];
 
@@ -128,7 +126,9 @@ export default function TestScreen({ profile, onComplete, theme }: TestScreenPro
       confetti({ particleCount: 150, spread: 100, origin: { y: 0.5 } });
       onComplete(score, totalQuestions, level);
     } else {
+      const nextQuestion = testQuestions_shuffled[currentQ + 1];
       setCurrentQ(currentQ + 1);
+      if (nextQuestion) speak(nextQuestion.question);
     }
   };
 
@@ -175,6 +175,13 @@ export default function TestScreen({ profile, onComplete, theme }: TestScreenPro
           <h2 className="font-nunito text-xl md:text-2xl text-white font-bold leading-relaxed">
             {question.question}
           </h2>
+          <button
+            type="button"
+            onClick={() => speak(question.question)}
+            className="mt-3 text-white/60 text-sm underline font-nunito"
+          >
+            🔊 Послушать вопрос
+          </button>
           
           {/* Графическая фигура */}
           {question.figure && <FigureDisplay question={question} />}

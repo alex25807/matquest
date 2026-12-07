@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Theme, StudentProfile, Question } from '../types';
 import { getPuzzlesByCategory, getRandomPuzzles } from '../data/puzzles';
 import { getEncouragement, getPraiseFor } from '../data/motivation';
@@ -35,10 +35,6 @@ export default function PuzzleScreen({ profile, onUpdateProfile, onBack, theme }
   const [sessionXP, setSessionXP] = useState(0);
   const [showComplete, setShowComplete] = useState(false);
   const { speak } = useSpeech();
-
-  useEffect(() => {
-    speak('Добро пожаловать в мир головоломок! Здесь ты научишься мыслить нестандартно!');
-  }, [speak]);
 
   const startCategory = (categoryId: string) => {
     const categoryPuzzles = getPuzzlesByCategory(categoryId, profile.level, 5);

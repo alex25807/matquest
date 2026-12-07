@@ -2,6 +2,7 @@ import { useCallback, useRef } from 'react';
 import { loadSpeechSettings } from '../data/speech';
 import { toSpokenRussian } from '../data/speakText';
 import { fromSpeechSynthesisVoice, pickBestRussianVoice } from '../data/voices';
+import { canSpeakRussian, noteMissingRussianVoice, waitAfterCancel } from '../data/speechGate';
 import { synthesizeYandexSpeech, yandexTtsAvailableHere } from '../data/yandexTts';
 
 interface SpeechOptions {
@@ -11,6 +12,7 @@ interface SpeechOptions {
   lang?: string;
   voice?: string;
   force?: boolean;
+  onNoRussianVoice?: () => void;
 }
 
 let currentAudio: HTMLAudioElement | null = null;
@@ -71,6 +73,13 @@ export function useSpeech() {
       }
       const voices = await loadBrowserVoices();
       if (token !== speakToken) return;
+      const mapped = voices.map(fromSpeechSynthesisVoice);
+      if (!canSpeakRussian(mapped)) {
+        if (noteMissingRussianVoice()) options.onNoRussianVoice?.();
+        return;
+      }
+      await waitAfterCancel();
+      if (token !== speakToken) return;
       const utterance = new SpeechSynthesisUtterance(browserSpoken);
       utterance.rate = options.rate ?? prefs.rate;
       utterance.pitch = options.pitch ?? prefs.pitch;
@@ -92,12 +101,15 @@ export function useSpeech() {
     };
 
     if (useYandex) {
-      void synthesizeYandexSpeech(yandexSpoken, {
-        voice: prefs.yandexVoice,
-        rate: options.rate ?? prefs.rate,
+      void waitAfterCancel().then(() => {
+        if (token !== speakToken) return;
+        return synthesizeYandexSpeech(yandexSpoken, {
+          voice: prefs.yandexVoice,
+          rate: options.rate ?? prefs.rate,
+        });
       })
         .then((blob) => {
-          if (token !== speakToken) return;
+          if (!blob || token !== speakToken) return;
           const url = URL.createObjectURL(blob);
           const audio = new Audio(url);
           currentAudio = audio;
