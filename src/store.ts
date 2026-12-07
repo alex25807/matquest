@@ -1,37 +1,156 @@
 import { StudentProfile, TestResult, Theme } from './types';
 import { clampProfile } from './data/progress';
 
-const STORAGE_KEY = 'matquest_data';
+export const STORAGE_KEY = 'matquest_data';
+export const BACKUP_KEY = 'matquest_data_backup';
 
-interface StoredData {
+export interface StoredData {
   profile: StudentProfile | null;
   testResults: TestResult[];
 }
 
-export function loadData(): StoredData {
+export type StorageLoadStatus = 'ok' | 'empty' | 'corrupt';
+
+export interface StorageLoadResult extends StoredData {
+  status: StorageLoadStatus;
+  backup: StoredData | null;
+}
+
+function readRaw(key: string): string | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as StoredData;
-      if (parsed.profile) parsed.profile = clampProfile(parsed.profile);
-      return parsed;
-    }
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeRaw(key: string, value: string): boolean {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch (e) {
+    console.error('Failed to write', key, e);
+    return false;
+  }
+}
+
+function parseStored(raw: string): StoredData | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+  const rec = parsed as { profile?: unknown; testResults?: unknown };
+  const testResults = Array.isArray(rec.testResults) ? (rec.testResults as TestResult[]) : [];
+  if (rec.profile == null) {
+    return { profile: null, testResults };
+  }
+  if (typeof rec.profile !== 'object' || Array.isArray(rec.profile)) return null;
+  return { profile: rec.profile as StudentProfile, testResults };
+}
+
+function clampStored(data: StoredData): StoredData {
+  return {
+    profile: data.profile ? clampProfile(data.profile) : null,
+    testResults: data.testResults,
+  };
+}
+
+function readBackup(): StoredData | null {
+  const raw = readRaw(BACKUP_KEY);
+  if (!raw) return null;
+  const parsed = parseStored(raw);
+  return parsed ? clampStored(parsed) : null;
+}
+
+function writeBackup(data: StoredData): void {
+  writeRaw(BACKUP_KEY, JSON.stringify(data));
+}
+
+/**
+ * Правило вкладок: больше XP важнее; при равенстве — больше верных;
+ * при равенстве — более поздний lastSession. Меньший прогресс больший не затирает.
+ */
+export function preferRicherProfile(a: StudentProfile, b: StudentProfile): StudentProfile {
+  if (b.xp !== a.xp) return b.xp > a.xp ? b : a;
+  if (b.totalCorrect !== a.totalCorrect) return b.totalCorrect > a.totalCorrect ? b : a;
+  const timeB = Date.parse(b.lastSession) || 0;
+  const timeA = Date.parse(a.lastSession) || 0;
+  return timeB >= timeA ? b : a;
+}
+
+export function loadStoredProgress(): StorageLoadResult {
+  const backup = readBackup();
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
   } catch (e) {
     console.error('Failed to load data:', e);
+    return { profile: null, testResults: [], status: 'corrupt', backup };
   }
-  return { profile: null, testResults: [] };
+  if (!raw) {
+    return { profile: null, testResults: [], status: 'empty', backup };
+  }
+  const parsed = parseStored(raw);
+  if (!parsed) {
+    console.error('Failed to load data: unreadable matquest_data');
+    return { profile: null, testResults: [], status: 'corrupt', backup };
+  }
+  const data = clampStored(parsed);
+  writeBackup(data);
+  return { ...data, status: 'ok', backup: readBackup() ?? data };
 }
 
-export function saveProfile(profile: StudentProfile): void {
-  const data = loadData();
-  data.profile = profile;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+export function loadData(): StoredData {
+  const result = loadStoredProgress();
+  return { profile: result.profile, testResults: result.testResults };
 }
 
-export function saveTestResult(result: TestResult): void {
-  const data = loadData();
-  data.testResults.push(result);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+export function restoreFromBackup(): StoredData | null {
+  const backup = readBackup();
+  if (!backup) return null;
+  if (!writeRaw(STORAGE_KEY, JSON.stringify(backup))) return null;
+  return backup;
+}
+
+export function saveProfile(profile: StudentProfile): boolean {
+  try {
+    const loaded = loadStoredProgress();
+    if (loaded.status === 'corrupt') {
+      console.error('Refusing to overwrite unreadable progress');
+      return false;
+    }
+    const chosen = loaded.profile ? preferRicherProfile(loaded.profile, profile) : profile;
+    const next: StoredData = {
+      profile: chosen,
+      testResults: loaded.testResults,
+    };
+    if (!writeRaw(STORAGE_KEY, JSON.stringify(next))) return false;
+    writeBackup(next);
+    return true;
+  } catch (e) {
+    console.error('Failed to save profile:', e);
+    return false;
+  }
+}
+
+export function saveTestResult(result: TestResult): boolean {
+  try {
+    const loaded = loadStoredProgress();
+    if (loaded.status === 'corrupt') return false;
+    const next: StoredData = {
+      profile: loaded.profile,
+      testResults: [...loaded.testResults, result],
+    };
+    if (!writeRaw(STORAGE_KEY, JSON.stringify(next))) return false;
+    writeBackup(next);
+    return true;
+  } catch (e) {
+    console.error('Failed to save test result:', e);
+    return false;
+  }
 }
 
 export type SchoolGrade = 3 | 4 | 5;
@@ -115,5 +234,10 @@ export function addXP(profile: StudentProfile, amount: number): StudentProfile {
 }
 
 export function clearData(): void {
-  localStorage.removeItem(STORAGE_KEY);
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(BACKUP_KEY);
+  } catch (e) {
+    console.error('Failed to clear data:', e);
+  }
 }
