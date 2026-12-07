@@ -3,6 +3,7 @@ import { Theme } from '../types';
 import { loadData } from '../store';
 import { getThemeGreeting } from '../data/motivation';
 import { useSpeech } from '../hooks/useSpeech';
+import { MISSING_RU_VOICE_HINT } from '../data/speechGate';
 
 interface StartScreenProps {
   onStart: () => void;
@@ -28,19 +29,19 @@ const themeOptions: { id: Theme; name: string; emoji: string; color: string; des
 export default function StartScreen({ onStart, onContinueQuest, onSettings, onNewGame, onExit, onPuzzles, onChooseTopic, onStartTables, onStartMeasures, theme, onThemeChange }: StartScreenProps) {
   const [showThemes, setShowThemes] = useState(false);
   const [greeting, setGreeting] = useState('');
+  const [ruHint, setRuHint] = useState('');
   const { speak } = useSpeech();
   const data = loadData();
   const hasProfile = data.profile !== null;
 
   useEffect(() => {
-    const g = getThemeGreeting(theme);
-    setGreeting(g);
-    // Озвучить приветствие через 1 секунду
-    const timer = setTimeout(() => {
-      speak(g);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [theme, speak]);
+    setGreeting(getThemeGreeting(theme));
+  }, [theme]);
+
+  const speakGreeting = () => {
+    if (!greeting) return;
+    speak(greeting, { onNoRussianVoice: () => setRuHint(MISSING_RU_VOICE_HINT) });
+  };
 
   return (
     <div className={`min-h-screen flex flex-col items-center justify-center p-4 theme-${theme} relative overflow-hidden`}>
@@ -74,6 +75,10 @@ export default function StartScreen({ onStart, onContinueQuest, onSettings, onNe
         <p className="font-nunito text-lg text-white/60 italic">
           {greeting}
         </p>
+        <button type="button" onClick={speakGreeting} className="mt-3 text-white/70 text-sm underline font-nunito">
+          🔊 Послушать приветствие
+        </button>
+        {ruHint && <p className="mt-2 text-yellow-200 text-xs font-nunito max-w-sm mx-auto">{ruHint}</p>}
       </div>
 
       {/* Theme selector */}
@@ -103,11 +108,23 @@ export default function StartScreen({ onStart, onContinueQuest, onSettings, onNe
       ) : (
         <div className="relative z-10 flex flex-col items-center gap-4 w-full max-w-sm">
           {hasProfile ? (
-            <button onClick={onContinueQuest ?? onStart} className="neon-btn-green w-full text-lg py-4">
+            <button
+              onClick={() => {
+                speakGreeting();
+                (onContinueQuest ?? onStart)();
+              }}
+              className="neon-btn-green w-full text-lg py-4"
+            >
               🎮 ПРОДОЛЖИТЬ КВЕСТ
             </button>
           ) : (
-            <button onClick={onNewGame} className="neon-btn-green w-full text-lg py-4">
+            <button
+              onClick={() => {
+                speakGreeting();
+                onNewGame();
+              }}
+              className="neon-btn-green w-full text-lg py-4"
+            >
               🚀 НАЧАТЬ ПРИКЛЮЧЕНИЕ
             </button>
           )}

@@ -4,6 +4,7 @@ import { loadBrowserVoices, useSpeech } from '../hooks/useSpeech';
 import { loadYandexConfig, saveYandexConfig } from '../data/yandex';
 import { loadSpeechSettings, saveSpeechSettings, SpeechEngine, SpeechSettings } from '../data/speech';
 import { VOICE_TEST_PHRASE } from '../data/speakText';
+import { MISSING_RU_VOICE_HINT } from '../data/speechGate';
 import { YANDEX_TTS_VOICES, yandexTtsAvailableHere } from '../data/yandexTts';
 import { fromSpeechSynthesisVoice, isRussianVoice, pickBestRussianVoice } from '../data/voices';
 import { clampProfile } from '../data/progress';
@@ -29,6 +30,7 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
   const [voiceURI, setVoiceURI] = useState(storedSpeech.voiceURI);
   const [yandexVoice, setYandexVoice] = useState(storedSpeech.yandexVoice);
   const [browserVoices, setBrowserVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [ruHint, setRuHint] = useState('');
   const storedYandex = loadYandexConfig();
   const [apiKey, setApiKey] = useState(storedYandex.apiKey);
   const [folderId, setFolderId] = useState(storedYandex.folderId);
@@ -77,6 +79,7 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
         pitch: voicePitch,
         voice: voiceURI,
         force: true,
+        onNoRussianVoice: () => setRuHint(MISSING_RU_VOICE_HINT),
       }
     );
   };
@@ -172,6 +175,7 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
             <p className="text-white/50 text-xs font-nunito mb-3">
               Тест произносит «отрезали» и «ещё». На экране ударение не рисуем — только в голосе.
             </p>
+            {ruHint && <p className="text-yellow-200 text-xs font-nunito mb-3">{ruHint}</p>}
             {voiceEnabled && (
               <div className="space-y-3">
                 <div>
