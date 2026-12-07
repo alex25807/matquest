@@ -16,7 +16,7 @@ import {
   TIER_NAMES,
   TOPIC_LABELS,
 } from '../data/generators';
-import { updateStudentProfile } from '../hooks/useAdaptiveLogic';
+import { shouldCompletePracticeTopic, updateStudentProfile } from '../hooks/useAdaptiveLogic';
 import { getEncouragement, getPraiseFor, RECORD_SUMMARY_LINE, shouldAnnounceStreakRecord } from '../data/motivation';
 import { parseWholeAnswer } from '../data/answerParse';
 import { useSpeech } from '../hooks/useSpeech';
@@ -137,7 +137,9 @@ export default function QuestScreen({
     if (!question) return;
     const prevTier = getTopicTier(profile, question.topic);
     const xp = isCorrect ? (secondTry ? 6 : 12) : 0;
-    const updated = updateStudentProfile(profile, question.topic, isCorrect, xp);
+    const updated = updateStudentProfile(profile, question.topic, isCorrect, xp, {
+      practice: variant === 'practice',
+    });
     const nextTier = getTopicTier(updated, question.topic);
     setTierJustUp(isCorrect && nextTier > prevTier);
     if (isCorrect) {
@@ -184,7 +186,11 @@ export default function QuestScreen({
 
   const handleNext = () => {
     if (roundIndex + 1 >= questionsPerRound) {
-      if (variant === 'practice' && focus !== 'mixed') {
+      if (
+        variant === 'practice' &&
+        focus !== 'mixed' &&
+        shouldCompletePracticeTopic(roundCorrect, questionsPerRound)
+      ) {
         const prev = profileRef.current;
         if (!prev.topicsCompleted.includes(focus)) {
           onUpdateProfile({ ...prev, topicsCompleted: [...prev.topicsCompleted, focus] });
