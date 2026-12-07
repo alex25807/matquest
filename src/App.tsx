@@ -1,6 +1,14 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Theme, StudentProfile, QuestFocus } from './types';
-import { loadData, saveProfile, createProfile, saveTestResult, clearData, mergeLevel } from './store';
+import { saveProfile, createProfile, saveTestResult, clearData, mergeLevel } from './store';
+import {
+  STORAGE_KEY,
+  loadStoredProgress,
+  preferRicherProfile,
+  restoreFromBackup,
+  StoredData,
+} from './store';
 import { tiersFromTest } from './data/progress';
 import { grantAchievements } from './data/achievements';
 import StartScreen from './components/StartScreen';
@@ -32,14 +40,42 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>('minecraft');
   const [questFocus, setQuestFocus] = useState<QuestFocus>('mixed');
   const [practice, setPractice] = useState<PracticeLaunch | null>(null);
+  const [storageStatus, setStorageStatus] = useState<'ok' | 'empty' | 'corrupt'>('ok');
+  const [backup, setBackup] = useState<StoredData | null>(null);
+  const [saveWarning, setSaveWarning] = useState(false);
+
+  const persist = (next: StudentProfile) => {
+    if (!saveProfile(next)) setSaveWarning(true);
+  };
 
   // Загрузка данных при старте
   useEffect(() => {
-    const data = loadData();
+    const data = loadStoredProgress();
+    setStorageStatus(data.status);
+    setBackup(data.backup);
     if (data.profile) {
       setProfile(data.profile);
       setTheme(data.profile.theme);
     }
+  }, []);
+
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY) return;
+      const data = loadStoredProgress();
+      if (data.status !== 'ok' || !data.profile) return;
+      setProfile((current) => {
+        if (!current) {
+          setTheme(data.profile!.theme);
+          return data.profile;
+        }
+        const chosen = preferRicherProfile(current, data.profile!);
+        if (chosen.theme !== current.theme) setTheme(chosen.theme);
+        return chosen;
+      });
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, []);
 
   const handleThemeChange = (newTheme: Theme) => {
@@ -47,7 +83,7 @@ export default function App() {
     if (profile) {
       const updated = { ...profile, theme: newTheme };
       setProfile(updated);
-      saveProfile(updated);
+      persist(updated);
     }
   };
 
@@ -55,7 +91,7 @@ export default function App() {
     const newProfile = createProfile(name, age, selectedTheme, grade);
     setProfile(newProfile);
     setTheme(selectedTheme);
-    saveProfile(newProfile);
+    persist(newProfile);
     setScreen('test');
   };
 
@@ -65,7 +101,7 @@ export default function App() {
       const withTiers = tiersFromTest({ ...profile, level: keptLevel }, score, total);
       const updated = grantAchievements(withTiers, { testScore: score, testTotal: total });
       setProfile(updated);
-      saveProfile(updated);
+      persist(updated);
 
       saveTestResult({
         date: new Date().toISOString(),
@@ -81,7 +117,7 @@ export default function App() {
   const handleUpdateProfile = (updatedProfile: StudentProfile) => {
     const awarded = grantAchievements(updatedProfile);
     setProfile(awarded);
-    saveProfile(awarded);
+    persist(awarded);
   };
 
   const handleStartAction = () => {
@@ -129,9 +165,56 @@ export default function App() {
     setScreen('exit');
   };
 
+  const withOverlay = (node: React.ReactNode) => (
+    <>
+      {saveWarning &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed top-4 left-1/2 z-[100] w-[min(92vw,28rem)] -translate-x-1/2 rounded-xl border border-yellow-400/60 bg-black/90 p-4 text-center shadow-lg">
+            <p className="font-nunito text-yellow-100 text-sm mb-3">
+              Не получилось сохранить прогресс. Проверь, не включён ли приватный режим, и попробуй ещё раз.
+            </p>
+            <button type="button" className="neon-btn text-sm" onClick={() => setSaveWarning(false)}>
+              Понятно
+            </button>
+          </div>,
+          document.body
+        )}
+      {node}
+    </>
+  );
+
+  if (storageStatus === 'corrupt') {
+    return withOverlay(
+      <StorageRecovery
+        theme={theme}
+        hasBackup={Boolean(backup?.profile)}
+        onRestore={() => {
+          const restored = restoreFromBackup();
+          if (restored?.profile) {
+            setProfile(restored.profile);
+            setTheme(restored.profile.theme);
+            setBackup(restored);
+            setStorageStatus('ok');
+            setScreen('start');
+            return;
+          }
+          setSaveWarning(true);
+        }}
+        onReset={() => {
+          clearData();
+          setProfile(null);
+          setBackup(null);
+          setStorageStatus('empty');
+          setScreen('newgame');
+        }}
+      />
+    );
+  }
+
   // Экран подтверждения сброса
   if (screen === 'confirm-reset') {
-    return (
+    return withOverlay(
       <div className={`min-h-screen flex flex-col items-center justify-center p-4 theme-${theme}`}>
         <div className="neon-border-pink rounded-2xl p-8 bg-black/60 backdrop-blur-sm text-center max-w-md w-full">
           <div className="text-6xl mb-4">⚠️</div>
@@ -164,7 +247,7 @@ export default function App() {
 
   // Экран прощания
   if (screen === 'exit') {
-    return (
+    return withOverlay(
       <div className={`min-h-screen flex flex-col items-center justify-center p-4 theme-${theme} relative overflow-hidden`}>
         {/* Animated background */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
@@ -225,6 +308,8 @@ export default function App() {
     );
   }
 
+  return withOverlay(
+    (() => {
   switch (screen) {
     case 'start':
       return (
@@ -354,6 +439,44 @@ export default function App() {
     default:
       return null;
   }
+    })()
+  );
+}
+
+function StorageRecovery({
+  theme,
+  hasBackup,
+  onRestore,
+  onReset,
+}: {
+  theme: Theme;
+  hasBackup: boolean;
+  onRestore: () => void;
+  onReset: () => void;
+}) {
+  return (
+    <div className={`min-h-screen flex flex-col items-center justify-center p-4 theme-${theme}`}>
+      <div className="neon-border-pink rounded-2xl p-8 bg-black/60 backdrop-blur-sm text-center max-w-md w-full">
+        <div className="text-6xl mb-4">⚠️</div>
+        <h2 className="font-orbitron text-xl neon-text-pink mb-4">ПРОГРЕСС НЕ ПРОЧИТАЛСЯ</h2>
+        <p className="text-white/80 font-nunito mb-6">
+          {hasBackup
+            ? 'Сохранение повреждено, но есть резервная копия. Можно вернуть героя или начать заново.'
+            : 'Сохранение повреждено, и запасной копии нет. Можно начать заново — старый файл мы не затираем, пока ты не выберешь.'}
+        </p>
+        <div className="flex flex-col gap-3">
+          {hasBackup && (
+            <button type="button" onClick={onRestore} className="neon-btn-green w-full py-4">
+              ВЕРНУТЬ КОПИЮ
+            </button>
+          )}
+          <button type="button" onClick={onReset} className="neon-btn-pink w-full py-4">
+            НАЧАТЬ ЗАНОВО
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function NeedHero({ theme, onCreate }: { theme: Theme; onCreate: () => void }) {
