@@ -3,7 +3,8 @@ import { Theme, StudentProfile, Question } from '../types';
 import { getPuzzlesByCategory, getRandomPuzzles } from '../data/puzzles';
 import { getEncouragement, getPraiseFor } from '../data/motivation';
 import { useSpeech } from '../hooks/useSpeech';
-import { saveProfile, addXP } from '../store';
+import { saveProfile } from '../store';
+import { applyPuzzleSession, menuAfterPuzzleFinish, puzzlesAnswered } from '../data/puzzleSession';
 import confetti from 'canvas-confetti';
 
 interface PuzzleScreenProps {
@@ -101,12 +102,7 @@ export default function PuzzleScreen({ profile, onUpdateProfile, onBack, theme }
     setShowHint(false);
 
     if (currentPuzzle + 1 >= puzzles.length) {
-      // Завершение
-      const newProfile = addXP(profile, sessionXP);
-      newProfile.totalCorrect += score;
-      newProfile.totalAttempted += puzzles.length;
-      newProfile.lastSession = new Date().toISOString();
-      
+      const newProfile = applyPuzzleSession(profile, sessionXP, score, puzzles.length);
       saveProfile(newProfile);
       onUpdateProfile(newProfile);
       setShowComplete(true);
@@ -146,7 +142,16 @@ export default function PuzzleScreen({ profile, onUpdateProfile, onBack, theme }
             </p>
           </div>
           <div className="flex gap-3">
-            <button onClick={() => setMode('menu')} className="neon-btn flex-1">
+            <button
+              onClick={() => {
+                const next = menuAfterPuzzleFinish();
+                setShowComplete(next.showComplete);
+                setMode(next.mode);
+                setSessionXP(0);
+                setScore(0);
+              }}
+              className="neon-btn flex-1"
+            >
               📋 МЕНЮ
             </button>
             <button onClick={onBack} className="neon-btn-pink flex-1">
@@ -227,7 +232,21 @@ export default function PuzzleScreen({ profile, onUpdateProfile, onBack, theme }
       <div className="max-w-2xl mx-auto w-full">
         {/* Header */}
         <div className="flex justify-between items-center mb-3">
-          <button onClick={() => setMode('menu')} className="text-white/60 hover:text-white text-sm font-nunito">
+          <button
+            onClick={() => {
+              const answered = puzzlesAnswered(currentPuzzle, showResult);
+              if (sessionXP > 0 || answered > 0) {
+                const next = applyPuzzleSession(profile, sessionXP, score, answered);
+                saveProfile(next);
+                onUpdateProfile(next);
+              }
+              setShowComplete(false);
+              setMode('menu');
+              setSessionXP(0);
+              setScore(0);
+            }}
+            className="text-white/60 hover:text-white text-sm font-nunito"
+          >
             ← Меню
           </button>
           <div className="flex gap-3">
