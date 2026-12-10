@@ -9,6 +9,8 @@ import {
   stripStressMarks,
 } from './stressLexicon';
 import { ALL_TOPICS, Theme, Tier } from '../types';
+import { advancedQuestions, testQuestions } from './questions';
+import { puzzles } from './puzzles';
 
 const FABRIC = 'Кусок ткани 80 м. От него отрезали 1/5. Сколько метров отрезали?';
 
@@ -62,36 +64,108 @@ describe('stress lexicon', () => {
     }
   });
 
-  it('marks risky words that generators actually speak', () => {
+  it('has stress marks for new-bank lemmas that TTS often misreads', () => {
+    const required = [
+      'самосвал',
+      'рейсов',
+      'кувшин',
+      'пешеход',
+      'сотки',
+      'гектар',
+      'параллелепипеда',
+      'десятых',
+      'бревно',
+      'распилить',
+      'центнер',
+      'клумба',
+      'минут',
+      'часов',
+      'вырезали',
+      'рёбер',
+      'посёлка',
+      'вертолёта',
+      'объёма',
+      'окуней',
+      'монтёра',
+    ];
+    for (const word of required) {
+      expect(STRESS_FORMS[word], word).toMatch(/\+[аеёиоуыэюя]/i);
+      expect(stripStressMarks(STRESS_FORMS[word])).toBe(word);
+    }
+  });
+
+  it('marks risky words in generated quest texts and new diagnostic/puzzle banks', () => {
     const themes: Theme[] = ['minecraft', 'space', 'spiderman', 'dragon'];
     const tiers: Tier[] = [1, 2, 3, 4];
     const seen = new Set<string>();
     const missing: string[] = [];
 
+    const collect = (spoken: string, where: string) => {
+      const words = spoken.toLowerCase().match(/[а-яё+]+/g) ?? [];
+      for (const raw of words) {
+        const plain = raw.replace(/\+/g, '');
+        if (!RISKY_WORDS.includes(plain as (typeof RISKY_WORDS)[number])) continue;
+        seen.add(plain);
+        if (!raw.includes('+')) missing.push(`${plain} in ${where}`);
+      }
+    };
+
     for (const topic of ALL_TOPICS) {
       for (const tier of tiers) {
-        for (let i = 0; i < 25; i++) {
-          const { question } = generateQuestionForTopic(
+        let measures: { nextKind: number } | null = { nextKind: 0 };
+        for (let i = 0; i < 30; i++) {
+          const generated = generateQuestionForTopic(
             topic,
             tier,
             themes[i % themes.length],
             null,
             null,
-            null
+            measures
           );
-          const spoken = toSpokenRussian(`${question.text} ${question.explanation}`, 'yandex');
-          const words = spoken.toLowerCase().match(/[а-яё+]+/g) ?? [];
-          for (const raw of words) {
-            const plain = raw.replace(/\+/g, '');
-            if (!RISKY_WORDS.includes(plain)) continue;
-            seen.add(plain);
-            if (!raw.includes('+')) missing.push(`${plain} in ${question.templateId}`);
-          }
+          measures = generated.measures;
+          const q = generated.question;
+          collect(toSpokenRussian(`${q.text} ${q.explanation}`, 'yandex'), q.templateId);
         }
       }
     }
 
+    const bank = [
+      ...testQuestions.filter((q) => {
+        const n = Number(q.id.slice(1));
+        return q.id.startsWith('t') && n >= 26 && n <= 104;
+      }),
+      ...advancedQuestions.filter((q) => /^adv(1[1-9]|2[0-8])$/.test(q.id)),
+      ...puzzles.filter((q) => {
+        const n = Number(q.id.replace('puz', ''));
+        return q.id.startsWith('puz') && n >= 31 && n <= 70;
+      }),
+    ];
+    for (const q of bank) {
+      const blob = [q.question, q.explanation, q.hint, ...(q.hints ?? [])].filter(Boolean).join(' ');
+      collect(toSpokenRussian(blob, 'yandex'), q.id);
+    }
+
     expect(missing, missing.join('; ')).toEqual([]);
     expect(seen.has('отрезали')).toBe(true);
+    expect(seen.has('самосвал') || seen.has('рейсов')).toBe(true);
+  });
+
+  it('marks sample new-task phrases for Yandex and uses acute for the browser', () => {
+    const sample = 'Большой самосвал вывезет 6 рейсов. Пешеход, кувшин, сотки и гектар. Распилить бревно. Клумба. Десятых. Параллелепипед.';
+    const yandex = toSpokenRussian(sample, 'yandex').toLowerCase();
+    expect(yandex).toContain('самосв+ал');
+    expect(yandex).toContain('р+ейсов');
+    expect(yandex).toContain('пешех+од');
+    expect(yandex).toContain('кувш+ин');
+    expect(yandex).toContain('с+отки');
+    expect(yandex).toContain('гект+ар');
+    expect(yandex).toContain('распил+ить');
+    expect(yandex).toContain('бревн+о');
+    expect(yandex).toContain('кл+умба');
+    expect(yandex).toContain('десят+ых');
+    expect(yandex).toContain('параллелеп+ипед');
+    const browser = toSpokenRussian(sample, 'browser');
+    expect(browser).not.toContain('+');
+    expect(browser.normalize('NFD')).toContain('\u0301');
   });
 });
