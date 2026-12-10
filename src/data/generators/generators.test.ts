@@ -10,9 +10,12 @@ describe('adaptive generators', () => {
   it('produce a finite integer answer for every topic and tier', () => {
     for (const topic of ALL_TOPICS) {
       for (const tier of TIERS) {
+        let measures: { nextKind: number } | null = { nextKind: 0 };
         for (let i = 0; i < 20; i++) {
           const theme = THEMES[i % THEMES.length];
-          const { question } = generateQuestionForTopic(topic, tier, theme, null, null, null);
+          const generated = generateQuestionForTopic(topic, tier, theme, null, null, measures);
+          measures = generated.measures;
+          const { question } = generated;
           expect(Number.isFinite(question.answer), `${topic} t${tier} answer`).toBe(true);
           expect(Number.isInteger(question.answer), `${topic} t${tier} must be a whole number`).toBe(true);
           expect(question.answer).toBeGreaterThanOrEqual(0);

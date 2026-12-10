@@ -1,5 +1,17 @@
 import { AdaptiveQuestion, TableDrillState, Theme, Tier } from '../../types';
-import { capFirst, CHESTS, pickTemplate, random, ruCount, TemplateFn, withMeta, worldFlavor } from './common';
+import {
+  capFirst,
+  CHESTS,
+  daysWord,
+  N,
+  pickTemplate,
+  random,
+  ruCount,
+  TemplateFn,
+  timesRaz,
+  withMeta,
+  worldFlavor,
+} from './common';
 
 export function nextSequentialPair(state?: TableDrillState | null): {
   a: number;
@@ -150,6 +162,94 @@ export function generateMultiplicationQuestion(
           method: `В трёхзначном числе цифра сотен — первая слева. Ответ вычислен.`,
         };
       },
+      () => {
+        const a = random(2, 9) * 10;
+        const b = random(2, 9) * 10;
+        const product = a * b;
+        return {
+          templateId: 'round_zeros',
+          text: `Устный счёт с круглыми числами: ${a} × ${b} = ?`,
+          answer: product,
+          hint: `Отбрось нули, перемножь «живые» цифры, потом верни нули.`,
+          hints: [
+            `Сначала ${a / 10} × ${b / 10}. Это десятки на десятки — получатся сотни.`,
+            `К произведению ${(a / 10) * (b / 10)} припиши столько нулей, сколько отбросил.`,
+          ],
+          explanation: `${a / 10} × ${b / 10} = ${(a / 10) * (b / 10)}. Два нуля справа: ${product}.`,
+          method: `Приём умножения круглых чисел: перемножь числа без нулей и припиши отброшенные нули.`,
+        };
+      },
+      () => {
+        const rows = random(3, 8);
+        const each = random(4, 9);
+        const product = rows * each;
+        return {
+          templateId: 'rows_times',
+          text: `На стеллаже ${ruCount(rows, N.shelf)}, на каждой по ${ruCount(each, N.jar)}. Сколько банок всего?`,
+          answer: product,
+          hint: `Несколько одинаковых полок — умножение.`,
+          hints: [
+            `Что повторяется: число банок на одной полке.`,
+            `${rows} × ${each} = ?`,
+          ],
+          explanation: `${rows} × ${each} = ${ruCount(product, N.jar)}.`,
+        };
+      },
+      () => {
+        const tens = random(1, 4);
+        const ones = random(1, 9);
+        const a = tens * 10 + ones;
+        const b = random(2, 6);
+        const product = a * b;
+        return {
+          templateId: 'tens_ones',
+          text: `Разложи на разряды и вычисли: ${a} × ${b} = ?`,
+          answer: product,
+          hint: `Число ${a} — это ${tens * 10} и ещё ${ones}.`,
+          hints: [
+            `Умножь десятки: ${tens * 10} × ${b}.`,
+            `Умножь единицы: ${ones} × ${b}. Сложи оба произведения.`,
+          ],
+          explanation: `${tens * 10} × ${b} = ${tens * 10 * b}, ${ones} × ${b} = ${ones * b}. Сумма ${product}.`,
+          alternativeSolutions: [`Можно сразу ${a} × ${b} = ${product}.`],
+          method: `Распределительное свойство: (десятки + единицы) × множитель.`,
+        };
+      },
+      () => {
+        const white = random(8, 24);
+        const times = random(3, 7);
+        const extra = white * (times - 1);
+        return {
+          templateId: 'times_more_diff',
+          text: `Купили ${white} кг белой краски, а синей — в ${times} ${timesRaz(times)} больше. На сколько килограммов синей краски больше, чем белой?`,
+          answer: extra,
+          hint: `«В несколько раз больше» — это умножение. «На сколько больше» — потом вычитание.`,
+          hints: [
+            `Сначала найди, сколько килограммов синей краски: ${white} × ${times}.`,
+            `Из синей вычти белую. Можно сразу ${white} × (${times} − 1).`,
+          ],
+          explanation: `Синей ${white} × ${times} = ${white * times} кг. Больше на ${white * times} − ${white} = ${extra} кг.`,
+          alternativeSolutions: [`Разница: ${white} × ${times - 1} = ${extra} кг.`],
+          method: `Составная задача 4 класса: сначала «во сколько раз», затем «на сколько».`,
+        };
+      },
+      () => {
+        const width = random(3, 9);
+        const times = random(2, 5);
+        const extra = width * (times - 1);
+        return {
+          templateId: 'width_times_extra',
+          text: `Ширина прямоугольника ${width} см, а длина в ${times} ${timesRaz(times)} больше ширины. На сколько сантиметров длина больше ширины?`,
+          answer: extra,
+          hint: `Найди длину умножением, потом сравни со шириной.`,
+          hints: [
+            `Длина: ${width} × ${times}.`,
+            `Из длины вычти ширину.`,
+          ],
+          explanation: `Длина ${width} × ${times} = ${width * times} см. Больше на ${width * times} − ${width} = ${extra} см.`,
+          alternativeSolutions: [`Можно ${width} × ${times - 1} = ${extra}.`],
+        };
+      },
     ],
     3: [
       () => {
@@ -222,6 +322,42 @@ export function generateMultiplicationQuestion(
           explanation: `${meters} × ${rolls} = ${total} м.`,
         };
       },
+      () => {
+        const groups = random(6, 14);
+        const each = random(3, 9);
+        const rest = random(15, 80);
+        const total = groups * each + rest;
+        return {
+          templateId: 'harvest_rest',
+          text: `С кустов собрали ${total} кг ягод. С ${ruCount(groups, N.bush)} сняли по ${each} кг. Сколько килограммов собрали с остальных кустов?`,
+          answer: rest,
+          hint: `Сначала узнай, сколько сняли с известных кустов, потом найди остаток.`,
+          hints: [
+            `С известных кустов: ${groups} × ${each}.`,
+            `Из всего урожая вычти эту часть.`,
+          ],
+          explanation: `${groups} × ${each} = ${groups * each}. ${total} − ${groups * each} = ${rest} кг.`,
+          method: `Произведение одинаковых частей, затем остаток. В условии одни и те же кусты, не грядки.`,
+        };
+      },
+      () => {
+        const perTwo = random(4, 12);
+        const n = random(4, 12) * 2;
+        const total = (perTwo / 2) * n;
+        return {
+          templateId: 'parts_scale',
+          text: `На 2 одинаковые детали ушло ${perTwo} г металла. Сколько граммов нужно на ${ruCount(n, N.part)}?`,
+          answer: total,
+          hint: `Сначала найди расход на одну деталь, потом умножь.`,
+          hints: [
+            `На одну деталь: ${perTwo} : 2.`,
+            `Теперь умножь на ${n}.`,
+          ],
+          explanation: `${perTwo} : 2 = ${perTwo / 2} г на деталь. ${perTwo / 2} × ${n} = ${total} г.`,
+          alternativeSolutions: [`Можно ${n} : 2 = ${n / 2} пар, ${n / 2} × ${perTwo} = ${total}.`],
+          method: `Пропорциональность: найди расход на одну, затем на нужное число.`,
+        };
+      },
     ],
     4: [
       () => {
@@ -279,6 +415,61 @@ export function generateMultiplicationQuestion(
             `Остаток ${extra} в ответ не входит.`,
           ],
           explanation: `${a} × ${groups} = ${a * groups}, остаток ${extra}. Полных коробок: ${groups}.`,
+        };
+      },
+      () => {
+        const small = random(8, 24);
+        const times = random(3, 6);
+        const large = small * times;
+        const both = small + large;
+        return {
+          templateId: 'both_boxes',
+          text: `В маленькой коробке ${ruCount(small, N.pencil)}, в большой — в ${times} ${timesRaz(times)} больше. Сколько карандашей в обеих коробках вместе?`,
+          answer: both,
+          hint: `Сначала найди большую коробку, потом сложи.`,
+          hints: [
+            `Большая: ${small} × ${times}.`,
+            `Вместе: маленькая + большая.`,
+          ],
+          explanation: `Большая ${small} × ${times} = ${large}. Вместе ${small} + ${large} = ${both}.`,
+          alternativeSolutions: [`Можно ${small} × (${times} + 1) = ${both}.`],
+        };
+      },
+      () => {
+        const packs = random(3, 8);
+        const each = random(6, 15);
+        const extra = random(2, 9);
+        const total = packs * each + extra;
+        return {
+          templateId: 'packs_plus',
+          text: `Купили ${ruCount(packs, N.pack)} по ${ruCount(each, N.sticker)} и ещё ${ruCount(extra, N.sticker)} россыпью. Сколько наклеек всего?`,
+          answer: total,
+          hint: `Сначала пачки, потом прибавь россыпь.`,
+          hints: [
+            `${packs} × ${each} — это все пачки.`,
+            `К произведению прибавь ${extra}.`,
+          ],
+          explanation: `${packs} × ${each} = ${packs * each}. ${packs * each} + ${extra} = ${total}.`,
+        };
+      },
+      () => {
+        const firstDays = random(3, 6);
+        const firstRate = random(12, 22);
+        const laterRate = firstRate + random(2, 8);
+        const laterDays = random(2, 5);
+        const pages = firstRate * firstDays + laterRate * laterDays;
+        const totalDays = firstDays + laterDays;
+        return {
+          templateId: 'two_pace_book',
+          text: `В повести ${ruCount(pages, N.page)}. Сначала читали ${firstDays} ${daysWord(firstDays)} по ${ruCount(firstRate, N.page)}, потом по ${ruCount(laterRate, N.page)} в день. За сколько дней прочитали всю повесть?`,
+          answer: totalDays,
+          hint: `Сначала узнай, сколько страниц прочитали в начале, потом сколько дней ушло на остаток.`,
+          hints: [
+            `В начале: ${firstRate} × ${firstDays}.`,
+            `Остаток раздели на ${laterRate}. Потом сложи дни.`,
+          ],
+          explanation: `Сначала ${firstRate} × ${firstDays} = ${firstRate * firstDays} стр. Осталось ${pages - firstRate * firstDays}. Ещё ${laterDays} дн. Всего ${totalDays} дн.`,
+          method: `Чтение с двумя нормами: две части, затем сумма дней.`,
         };
       },
     ],
