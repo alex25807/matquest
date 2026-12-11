@@ -1,5 +1,5 @@
 import { AdaptiveQuestion, MeasuresDrillState, Tier } from '../../types';
-import { pickTemplate, random, ruCount, TemplateFn, withMeta } from './common';
+import { N, pickTemplate, random, ruCount, TemplateFn, withMeta } from './common';
 
 const KINDS = ['time', 'length', 'mass', 'area'] as const;
 type MeasureKind = (typeof KINDS)[number];
@@ -256,6 +256,43 @@ function timeTemplates(tier: Tier): TemplateFn[] {
           `От ${clockLabel(start)} до ${clockLabel(end)} проходит ${duration} мин.`
         );
       },
+      () => {
+        const startH = random(8, 16);
+        const startM = random(0, 5) * 10;
+        const addH = random(1, 2);
+        const addM = random(1, 5) * 10;
+        const start = startH * 60 + startM;
+        const duration = addH * 60 + addM;
+        const end = start + duration;
+        return item(
+          't3_clock_add',
+          `Занятие началось в ${clockLabel(start)} и закончилось в ${clockLabel(end)}. Сколько минут оно длилось?`,
+          duration,
+          ['Переведи оба момента в минуты или дополни до целого часа.', 'Из позднего момента вычти ранний.'],
+          `Длительность ${addH} ч ${addM} мин = ${duration} мин.`
+        );
+      },
+      () => {
+        const weeks = random(2, 5);
+        const extra = random(1, 6);
+        return item(
+          't3_weeks_days',
+          `Каникулы длились ${weeks} нед и ещё ${extra} сут. Сколько суток это всего?`,
+          weeks * 7 + extra,
+          ['Сколько суток в одной неделе?', 'Переведи недели в сутки и прибавь остальные сутки.'],
+          `${weeks} × 7 + ${extra} = ${weeks * 7 + extra} сут.`
+        );
+      },
+      () => {
+        const n = random(2, 9);
+        return item(
+          't3_years_to_centuries',
+          `Сколько веков составляют ${n * 100} лет?`,
+          n,
+          ['Сколько лет в одном веке?', 'Раздели годы на 100.'],
+          `${n * 100} : 100 = ${ruCount(n, N.century)}.`
+        );
+      },
     ];
   }
 
@@ -283,6 +320,33 @@ function timeTemplates(tier: Tier): TemplateFn[] {
         each,
         ['Части равные. Какое действие находит одну часть?', 'Раздели все минуты на число частей.'],
         `${total} : ${parts} = ${each} мин.`
+      );
+    },
+    () => {
+      const lesson = 45;
+      const n = random(2, 5);
+      const breakMin = random(10, 20);
+      const total = n * lesson + (n - 1) * breakMin;
+      return item(
+        't4_lessons_breaks',
+        `${ruCount(n, N.lesson)} по ${lesson} мин, между ними ${ruCount(n - 1, N.break)} по ${breakMin} мин. Сколько минут от начала первого урока до конца последнего?`,
+        total,
+        ['Сложи все уроки, потом все перемены между ними.', 'Перемен на одну меньше, чем уроков.'],
+        `${n} × ${lesson} + ${n - 1} × ${breakMin} = ${total} мин.`
+      );
+    },
+    () => {
+      const days1 = random(5, 10);
+      const rate = random(2, 6);
+      const days2 = random(days1 + 2, days1 + 8);
+      const total1 = rate * days1;
+      const total2 = rate * days2;
+      return item(
+        't4_daily_kg_days',
+        `За ${days1} сут израсходовали ${total1} кг масла. На сколько суток при той же норме хватит ${total2} кг?`,
+        days2,
+        ['Сначала найди расход за одни сутки.', 'Потом новое количество раздели на эту норму.'],
+        `${total1} : ${days1} = ${rate} кг в сутки. ${total2} : ${rate} = ${days2} сут.`
       );
     },
   ];
@@ -436,6 +500,51 @@ function lengthTemplates(tier: Tier): TemplateFn[] {
           `${metersAndCm(big)} = ${big} см, ${metersAndCm(small)} = ${small} см. ${big} − ${small} = ${big - small} см.`
         );
       },
+      () => {
+        const km = random(2, 5);
+        const meters = random(1, km * 10 - 1) * 100;
+        const diff = km * 1000 - meters;
+        return item(
+          't3_km_vs_m',
+          `На сколько метров ${km} км больше, чем ${meters} м?`,
+          diff,
+          ['Переведи километры в метры.', 'Из большего числа метров вычти меньшее.'],
+          `${km} км = ${km * 1000} м. ${km * 1000} − ${meters} = ${diff} м.`
+        );
+      },
+      () => {
+        const cm = random(2, 9) * 10 + random(1, 9);
+        return item(
+          't3_cm_to_mm',
+          `Карандаш длиной ${cm} см. Сколько это миллиметров?`,
+          cm * 10,
+          ['Сколько миллиметров в одном сантиметре?', 'Умножь сантиметры на 10.'],
+          `${cm} × 10 = ${cm * 10} мм.`
+        );
+      },
+      () => {
+        const m = random(2, 8);
+        const dm = random(1, 9);
+        return item(
+          't3_m_dm',
+          `Сколько дециметров в ${m} м ${dm} дм?`,
+          m * 10 + dm,
+          ['Сколько дециметров в одном метре?', 'Переведи метры и прибавь оставшиеся дециметры.'],
+          `${m} × 10 + ${dm} = ${m * 10 + dm} дм.`
+        );
+      },
+      () => {
+        const a = random(2, 6) * 50;
+        const b = random(2, 6) * 50;
+        const rest = 1000 - a - b;
+        return item(
+          't3_two_stops',
+          `Между остановками 1 км. Один автобус проехал от своей остановки ${a} м навстречу другому, второй — ${b} м. Сколько метров ещё между автобусами?`,
+          rest,
+          ['Сначала переведи километр в метры.', 'Из 1000 м вычти оба уже пройденных пути.'],
+          `1 км = 1000 м. 1000 − ${a} − ${b} = ${rest} м.`
+        );
+      },
     ];
   }
 
@@ -461,6 +570,28 @@ function lengthTemplates(tier: Tier): TemplateFn[] {
         times * one,
         ['Переведи один кусок в сантиметры.', 'Умножь длину одного куска на число кусков.'],
         `${metersAndCm(one)} = ${one} см. ${one} × ${times} = ${times * one} см.`
+      );
+    },
+    () => {
+      const a = random(2, 6) * 100 + random(2, 8) * 10;
+      const b = random(1, 5) * 100 + random(1, 8) * 10;
+      return item(
+        't4_two_tapes',
+        `Склеили две ленты: ${metersAndCm(a)} и ${metersAndCm(b)}. Сколько сантиметров в новой ленте?`,
+        a + b,
+        ['Переведи обе ленты в сантиметры.', 'Сложи длины.'],
+        `${a} + ${b} = ${a + b} см.`
+      );
+    },
+    () => {
+      const cm = random(8, 18);
+      const mm = random(1, 9);
+      return item(
+        't4_cm_mm_side',
+        `Сторона треугольника ${cm} см ${mm} мм. Сколько это миллиметров?`,
+        cm * 10 + mm,
+        ['Сколько миллиметров в одном сантиметре?', 'Переведи сантиметры и прибавь оставшиеся миллиметры.'],
+        `${cm} × 10 + ${mm} = ${cm * 10 + mm} мм.`
       );
     },
   ];
@@ -588,6 +719,53 @@ function massTemplates(tier: Tier): TemplateFn[] {
           `${kgAndG(big)} = ${big} г, ${kgAndG(small)} = ${small} г. ${big} − ${small} = ${big - small} г.`
         );
       },
+      () => {
+        const centners = random(2, 6);
+        const kg = random(1, centners * 10 - 1) * 10;
+        const diff = centners * 100 - kg;
+        return item(
+          't3_c_vs_kg',
+          `На сколько килограммов ${centners} ц больше, чем ${kg} кг?`,
+          diff,
+          ['Сначала переведи центнеры в килограммы.', 'Из большей массы вычти меньшую.'],
+          `${centners} ц = ${centners * 100} кг. ${centners * 100} − ${kg} = ${diff} кг.`
+        );
+      },
+      () => {
+        const t = random(2, 5);
+        const kg = random(1, 8) * 100;
+        return item(
+          't3_t_to_kg',
+          `На сколько килограммов ${t} т больше, чем ${kg} кг?`,
+          t * 1000 - kg,
+          ['Переведи тонны в килограммы.', 'Из большей массы вычти меньшую.'],
+          `${t} т = ${t * 1000} кг. ${t * 1000} − ${kg} = ${t * 1000 - kg} кг.`
+        );
+      },
+      () => {
+        const sentC = random(2, 7);
+        const leftC = 10 - sentC;
+        return item(
+          't3_tonne_rest',
+          `Была 1 т крупы. ${sentC} ц отправили в столовую. Сколько центнеров осталось?`,
+          leftC,
+          ['Сначала переведи тонну в центнеры.', '1 т = 10 ц. Затем вычти отправленное.'],
+          `1 т = 10 ц. 10 − ${sentC} = ${leftC} ц.`
+        );
+      },
+      () => {
+        const haveT = random(1, 3);
+        const haveKg = random(1, 8) * 50;
+        const target = haveT + random(1, 2);
+        const need = target * 1000 - (haveT * 1000 + haveKg);
+        return item(
+          't3_to_tonnes',
+          `Уже насыпали ${haveT} т ${haveKg} кг. Сколько килограммов ещё нужно, чтобы получилось ${target} т?`,
+          need,
+          ['Переведи цель и уже насыпанное в килограммы.', 'Из цели вычти то, что уже есть.'],
+          `${target} т = ${target * 1000} кг, уже есть ${haveT * 1000 + haveKg} кг. Нужно ещё ${need} кг.`
+        );
+      },
     ];
   }
 
@@ -616,6 +794,31 @@ function massTemplates(tier: Tier): TemplateFn[] {
         each,
         ['Запиши массу мешка в граммах.', 'Пачки одинаковые: раздели массу на их число.'],
         `${total} г : ${parts} = ${each} г.`
+      );
+    },
+    () => {
+      const trucks = random(2, 4);
+      const perTrip = random(2, 3);
+      const trips = random(3, 6);
+      const harvest = trucks * perTrip * trips;
+      return item(
+        't4_trucks',
+        `${ruCount(trucks, N.machine)} за рейс возят по ${perTrip} т. Урожай ${harvest} т. За сколько рейсов увезут всё?`,
+        trips,
+        ['Сначала найди, сколько тонн увозят все машины за один рейс.', 'Раздели урожай на эту массу.'],
+        `За рейс ${trucks} × ${perTrip} = ${trucks * perTrip} т. ${harvest} : ${trucks * perTrip} = ${trips}.`
+      );
+    },
+    () => {
+      const kg = [10, 20, 25, 40][random(0, 3)];
+      const grams = [100, 200, 250, 500][random(0, 3)];
+      const count = (kg * 1000) / grams;
+      return item(
+        't4_load_items',
+        `Грузоподъёмность тележки ${kg} кг. Сколько одинаковых пачек по ${grams} г можно увезти за один рейс?`,
+        count,
+        ['Сначала переведи килограммы в граммы.', 'Потом раздели на массу одной пачки.'],
+        `${kg} кг = ${kg * 1000} г. ${kg * 1000} : ${grams} = ${count}.`
       );
     },
   ];
@@ -767,6 +970,28 @@ function areaTemplates(tier: Tier): TemplateFn[] {
           `1 га = 10 000 м². ${n} × 10000 = ${n * 10000} м².`
         );
       },
+      () => {
+        const n = random(2, 8);
+        return item(
+          't3_n_sotka',
+          `Сколько квадратных метров в ${ruCount(n, N.sotka)}?`,
+          n * 100,
+          ['Одна сотка — квадрат со стороной 10 м.', '1 сотка = 100 м². Умножь на число соток.'],
+          `1 сотка = 100 м². ${n} × 100 = ${n * 100} м².`
+        );
+      },
+      () => {
+        const d = [3, 4, 5][random(0, 2)];
+        const part = random(2, 8);
+        const whole = part * d;
+        return item(
+          't3_fifth_ha',
+          `Одна ${d === 3 ? 'третья' : d === 4 ? 'четвёртая' : 'пятая'} часть поля равна ${part} га. Сколько гектаров во всём поле?`,
+          whole,
+          ['Известна одна доля площади.', `Целое состоит из ${d} таких долей.`],
+          `${part} × ${d} = ${whole} га.`
+        );
+      },
     ];
   }
 
@@ -801,6 +1026,128 @@ function areaTemplates(tier: Tier): TemplateFn[] {
         `${total} : ${parts} = ${each} м².`
       );
     },
+    () => {
+      const parts = random(2, 4);
+      const ha = parts * random(1, 3);
+      const each = (ha * 10000) / parts;
+      return item(
+        't4_ha_split',
+        `Поле ${ha} га разделили на ${partsPhrase(parts)}. Сколько квадратных метров в одной части?`,
+        each,
+        ['Сначала переведи гектары в квадратные метры.', 'Потом раздели на число равных частей.'],
+        `${ha} га = ${ha * 10000} м². ${ha * 10000} : ${parts} = ${each} м².`
+      );
+    },
+    () => {
+      const a = random(2, 8) * 10;
+      const b = random(2, 8) * 10;
+      const sotka = (a * b) / 100;
+      return item(
+        't4_sotka_rect',
+        `Прямоугольный участок ${a} м на ${b} м. Сколько соток он занимает?`,
+        sotka,
+        ['Сначала найди площадь в квадратных метрах.', '1 сотка = 100 м². Раздели на 100.'],
+        `${a} × ${b} = ${a * b} м². ${a * b} : 100 = ${ruCount(sotka, N.sotka)}.`
+      );
+    },
+  ];
+}
+
+/** Литры и миллилитры на ходе «площадь», цикл время→длина→масса→площадь не ломается. */
+function volumeTemplates(tier: Tier): TemplateFn[] {
+  if (tier === 1) {
+    return [
+      () =>
+        item(
+          't1_l_ml',
+          'Сколько миллилитров в одном литре?',
+          1000,
+          ['Миллилитр мельче литра.', 'Вспомни, сколько миллилитров в одном литре.'],
+          '1 л = 1000 мл.'
+        ),
+      () => {
+        const n = random(2, 8);
+        return item(
+          't1_n_l_ml',
+          `Сколько миллилитров в ${prep(n, 'литре', 'литрах')}?`,
+          n * 1000,
+          ['Сколько миллилитров в одном литре?', 'Умножь 1000 на число литров.'],
+          `1 л = 1000 мл. ${n} × 1000 = ${n * 1000} мл.`
+        );
+      },
+      () =>
+        item(
+          't1_dm3_l',
+          'Сколько литров в одном кубическом дециметре?',
+          1,
+          ['Кубический дециметр и литр — одна и та же ёмкость.', '1 дм³ = 1 л.'],
+          '1 дм³ = 1 л.'
+        ),
+    ];
+  }
+
+  if (tier === 2) {
+    return [
+      () => {
+        const l = random(1, 6);
+        const ml = random(1, 9) * 50;
+        return item(
+          't2_l_ml',
+          `Сколько миллилитров в ${l} л ${ml} мл?`,
+          l * 1000 + ml,
+          ['Сначала переведи литры в миллилитры.', 'Потом прибавь оставшиеся миллилитры.'],
+          `${l} × 1000 = ${l * 1000} мл. ${l * 1000} + ${ml} = ${l * 1000 + ml} мл.`
+        );
+      },
+      () => {
+        const l = random(2, 8);
+        return item(
+          't2_ml_to_l',
+          `Сколько литров в ${l * 1000} мл?`,
+          l,
+          ['Сколько миллилитров в одном литре?', 'Раздели миллилитры на 1000.'],
+          `${l * 1000} : 1000 = ${l} л.`
+        );
+      },
+    ];
+  }
+
+  if (tier === 3) {
+    return [
+      () => {
+        let a = random(2, 8) * 1000 + random(1, 9) * 50;
+        let b = random(2, 8) * 1000 + random(1, 9) * 50;
+        if (a === b) a += 50;
+        const big = Math.max(a, b);
+        const small = Math.min(a, b);
+        const bigL = Math.floor(big / 1000);
+        const bigMl = big % 1000;
+        const smallL = Math.floor(small / 1000);
+        const smallMl = small % 1000;
+        return item(
+          't3_volume_diff',
+          `В первой банке ${bigL} л ${bigMl} мл, во второй — ${smallL} л ${smallMl} мл. На сколько миллилитров в первой больше?`,
+          big - small,
+          ['Переведи оба объёма в миллилитры.', 'Из большего вычти меньший.'],
+          `${big} − ${small} = ${big - small} мл.`
+        );
+      },
+    ];
+  }
+
+  return [
+    () => {
+      const liters = random(2, 8);
+      const cup = [100, 200, 250, 500][random(0, 3)];
+      const count = (liters * 1000) / cup;
+      return item(
+        't4_fill_cups',
+        `В кувшине ${liters} л сока. Сколько стаканов по ${cup} мл можно налить?`,
+        count,
+        ['Переведи литры в миллилитры.', 'Раздели на объём одного стакана.'],
+        `${liters} л = ${liters * 1000} мл. ${liters * 1000} : ${cup} = ${ruCount(count, N.cup)}.`
+      );
+    },
   ];
 }
 
@@ -808,7 +1155,7 @@ function templatesFor(kind: MeasureKind, tier: Tier): TemplateFn[] {
   if (kind === 'time') return timeTemplates(tier);
   if (kind === 'length') return lengthTemplates(tier);
   if (kind === 'mass') return massTemplates(tier);
-  return areaTemplates(tier);
+  return [...areaTemplates(tier), ...volumeTemplates(tier)];
 }
 
 export function generateMeasuresQuestion(
