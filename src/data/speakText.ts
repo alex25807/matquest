@@ -1,11 +1,7 @@
 /** Текст для озвучки: без эмодзи и разметки, знаки действий — словами, ударения — только здесь. */
 
 import { hoursWord, ruCount } from './generators/common';
-import {
-  SpeakEngine,
-  applyStressForms,
-  applyYoForms,
-} from './stressLexicon';
+import { applyStressForms, applyYoForms } from './stressLexicon';
 
 const EMOJI =
   /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}\u{20E3}\u{E0020}-\u{E007F}]/gu;
@@ -60,7 +56,7 @@ function expandUnits(text: string): string {
   return out;
 }
 
-export function toSpokenRussian(raw: string, engine: SpeakEngine = 'browser'): string {
+export function toSpokenRussian(raw: string): string {
   let text = raw.normalize('NFC');
   text = text.replace(EMOJI, ' ');
   text = text.replace(/```[\s\S]*?```/g, ' ');
@@ -98,7 +94,7 @@ export function toSpokenRussian(raw: string, engine: SpeakEngine = 'browser'): s
   text = text.replace(/\s+/g, ' ').trim();
 
   text = applyYoForms(text);
-  text = applyStressForms(text, engine);
+  text = applyStressForms(text);
   return text;
 }
 
