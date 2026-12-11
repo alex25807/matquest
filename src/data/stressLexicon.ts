@@ -5,19 +5,13 @@
  * ------------------
  * 1. Возьмите форму, которая реально звучит (падеж, лицо, число).
  * 2. В STRESS_FORMS значение — то же слово, «+» стоит перед ударной гласной.
- *    Это разметка SpeechKit: отрезали → отр+езали.
+ *    Пример: отрезали → отр+езали. Перед озвучкой «+» становится знаком ударения U+0301,
+ *    иначе браузер может прочитать плюс вслух.
  * 3. Если в тексте пишут «е», а произносится «ё» — добавьте пару в YO_FORMS.
  *    Не трогайте омонимы вроде «все / всё».
  *
- * Движки
- * ------
- * Yandex SpeechKit (поле text): «+» перед гласной — официальная разметка.
- * Голоса браузера (Chrome/Edge Google и Microsoft ru-RU): «+» произнесут
- * как «плюс» или проглотят, поэтому для них «+» превращается в U+0301.
  * Web Speech API ударение не обещает: знак — подсказка, не гарантия.
  */
-
-export type SpeakEngine = 'browser' | 'yandex';
 
 /** «е» → «ё» там, где написание однозначно. Ключ — нижний регистр. */
 export const YO_FORMS: Record<string, string> = {
@@ -538,12 +532,11 @@ export function applyYoForms(text: string): string {
   });
 }
 
-export function applyStressForms(text: string, engine: SpeakEngine): string {
+export function applyStressForms(text: string): string {
   return text.replace(/[а-яё]+/gi, (word) => {
     const marked = lookupForm(word, STRESS_FORMS);
     if (!marked) return word;
-    const forEngine = engine === 'yandex' ? marked : plusToCombiningAcute(marked);
-    return applyCase(word, forEngine);
+    return applyCase(word, plusToCombiningAcute(marked));
   });
 }
 

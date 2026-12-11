@@ -3,7 +3,6 @@ import { loadSpeechSettings } from '../data/speech';
 import { toSpokenRussian } from '../data/speakText';
 import { fromSpeechSynthesisVoice, pickBestRussianVoice } from '../data/voices';
 import { canSpeakRussian, noteMissingRussianVoice, waitAfterCancel } from '../data/speechGate';
-import { synthesizeYandexSpeech, yandexTtsAvailableHere } from '../data/yandexTts';
 
 interface SpeechOptions {
   rate?: number;
@@ -15,12 +14,9 @@ interface SpeechOptions {
   onNoRussianVoice?: () => void;
 }
 
-let currentAudio: HTMLAudioElement | null = null;
 let speakToken = 0;
 
 function stopPlayback() {
-  currentAudio?.pause();
-  currentAudio = null;
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }
@@ -57,16 +53,13 @@ export function useSpeech() {
     const prefs = loadSpeechSettings();
     if (!prefs.enabled && !options.force) return;
 
-    const useYandex =
-      (prefs.engine === 'yandex' || prefs.engine === 'auto') && yandexTtsAvailableHere();
-    const yandexSpoken = toSpokenRussian(text, 'yandex');
-    const browserSpoken = toSpokenRussian(text, 'browser');
-    if (!yandexSpoken && !browserSpoken) return;
+    const spoken = toSpokenRussian(text);
+    if (!spoken) return;
 
     const token = ++speakToken;
     stopPlayback();
 
-    const playBrowser = async () => {
+    void (async () => {
       if (!('speechSynthesis' in window)) {
         console.warn('Speech synthesis not supported');
         return;
@@ -80,7 +73,7 @@ export function useSpeech() {
       }
       await waitAfterCancel();
       if (token !== speakToken) return;
-      const utterance = new SpeechSynthesisUtterance(browserSpoken);
+      const utterance = new SpeechSynthesisUtterance(spoken);
       utterance.rate = options.rate ?? prefs.rate;
       utterance.pitch = options.pitch ?? prefs.pitch;
       utterance.volume = options.volume || 1;
@@ -98,42 +91,7 @@ export function useSpeech() {
       };
       isSpeakingRef.current = true;
       window.speechSynthesis.speak(utterance);
-    };
-
-    if (useYandex) {
-      void waitAfterCancel().then(() => {
-        if (token !== speakToken) return;
-        return synthesizeYandexSpeech(yandexSpoken, {
-          voice: prefs.yandexVoice,
-          rate: options.rate ?? prefs.rate,
-        });
-      })
-        .then((blob) => {
-          if (!blob || token !== speakToken) return;
-          const url = URL.createObjectURL(blob);
-          const audio = new Audio(url);
-          currentAudio = audio;
-          audio.onended = () => {
-            URL.revokeObjectURL(url);
-            if (currentAudio === audio) currentAudio = null;
-            isSpeakingRef.current = false;
-          };
-          audio.onerror = () => {
-            URL.revokeObjectURL(url);
-            isSpeakingRef.current = false;
-            void playBrowser();
-          };
-          isSpeakingRef.current = true;
-          return audio.play();
-        })
-        .catch(() => {
-          if (token !== speakToken) return;
-          void playBrowser();
-        });
-      return;
-    }
-
-    void playBrowser();
+    })();
   }, []);
 
   const stop = useCallback(() => {
@@ -146,22 +104,3 @@ export function useSpeech() {
 
   return { speak, stop, isSpeaking };
 }
-
-export const yandexSpeechKitConfig = {
-  apiKey: '',
-  folderId: '',
-  voice: 'alena',
-  emotion: 'good',
-  lang: 'ru-RU',
-  speed: 0.92,
-  format: 'mp3',
-  sampleRate: '48000',
-};
-
-export const yandexGPTConfig = {
-  apiKey: '',
-  folderId: '',
-  modelUri: '',
-  temperature: 0.6,
-  maxTokens: 2000,
-};

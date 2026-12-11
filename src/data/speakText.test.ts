@@ -30,28 +30,29 @@ describe('toSpokenRussian', () => {
   });
 
   it('expands metre units so TTS does not read «м» as the letter эм', () => {
-    const spoken = stripStressMarks(toSpokenRussian(FABRIC, 'browser'));
+    const spoken = stripStressMarks(toSpokenRussian(FABRIC));
     expect(spoken).toMatch(/80 метров/);
     expect(spoken).not.toMatch(/(^|[^а-яё])м([^а-яё]|$)/i);
   });
 
-  it('marks отрезали with SpeechKit plus-stress and not as a spoken plus', () => {
-    const yandex = toSpokenRussian(FABRIC, 'yandex');
-    expect(yandex).toContain('отр+езали');
-    expect(yandex).not.toMatch(/плюс езали/);
-    expect(stripStressMarks(yandex)).toContain('отрезали');
+  it('keeps lexicon plus-stress and does not speak it as plus', () => {
+    expect(STRESS_FORMS['отрезали']).toBe('отр+езали');
+    const spoken = toSpokenRussian(FABRIC);
+    expect(spoken).toContain(plusToCombiningAcute('отр+езали'));
+    expect(spoken).not.toContain('+');
+    expect(spoken).not.toMatch(/плюс езали/);
+    expect(stripStressMarks(spoken)).toContain('отрезали');
   });
 
   it('uses combining acute for browser voices and never a plus sign', () => {
-    const browser = toSpokenRussian(FABRIC, 'browser');
-    expect(browser).toContain(plusToCombiningAcute('отр+езали'));
-    expect(browser).not.toContain('+');
-    expect(browser.normalize('NFD')).toContain('\u0301');
+    const spoken = toSpokenRussian(FABRIC);
+    expect(spoken).toContain(plusToCombiningAcute('отр+езали'));
+    expect(spoken).not.toContain('+');
+    expect(spoken.normalize('NFD')).toContain('\u0301');
   });
 
   it('restores ё in spoken text only', () => {
-    expect(toSpokenRussian('Подумай еще раз.', 'yandex')).toContain('ещ+ё');
-    expect(stripStressMarks(toSpokenRussian('Подумай еще раз.', 'browser'))).toContain('ещё');
+    expect(stripStressMarks(toSpokenRussian('Подумай еще раз.'))).toContain('ещё');
     expect(VOICE_TEST_PHRASE).toContain('отрезали');
   });
 });
@@ -101,12 +102,12 @@ describe('stress lexicon', () => {
     const missing: string[] = [];
 
     const collect = (spoken: string, where: string) => {
-      const words = spoken.toLowerCase().match(/[а-яё+]+/g) ?? [];
+      const words = spoken.normalize('NFD').toLowerCase().match(/[а-яё\u0301]+/g) ?? [];
       for (const raw of words) {
-        const plain = raw.replace(/\+/g, '');
+        const plain = raw.replace(/\u0301/g, '');
         if (!RISKY_WORDS.includes(plain as (typeof RISKY_WORDS)[number])) continue;
         seen.add(plain);
-        if (!raw.includes('+')) missing.push(`${plain} in ${where}`);
+        if (!raw.includes('\u0301')) missing.push(`${plain} in ${where}`);
       }
     };
 
@@ -124,7 +125,7 @@ describe('stress lexicon', () => {
           );
           measures = generated.measures;
           const q = generated.question;
-          collect(toSpokenRussian(`${q.text} ${q.explanation}`, 'yandex'), q.templateId);
+          collect(toSpokenRussian(`${q.text} ${q.explanation}`), q.templateId);
         }
       }
     }
@@ -142,7 +143,7 @@ describe('stress lexicon', () => {
     ];
     for (const q of bank) {
       const blob = [q.question, q.explanation, q.hint, ...(q.hints ?? [])].filter(Boolean).join(' ');
-      collect(toSpokenRussian(blob, 'yandex'), q.id);
+      collect(toSpokenRussian(blob), q.id);
     }
 
     expect(missing, missing.join('; ')).toEqual([]);
@@ -150,22 +151,22 @@ describe('stress lexicon', () => {
     expect(seen.has('самосвал') || seen.has('рейсов')).toBe(true);
   });
 
-  it('marks sample new-task phrases for Yandex and uses acute for the browser', () => {
+  it('marks sample new-task phrases with combining acute for the browser', () => {
     const sample = 'Большой самосвал вывезет 6 рейсов. Пешеход, кувшин, сотки и гектар. Распилить бревно. Клумба. Десятых. Параллелепипед.';
-    const yandex = toSpokenRussian(sample, 'yandex').toLowerCase();
-    expect(yandex).toContain('самосв+ал');
-    expect(yandex).toContain('р+ейсов');
-    expect(yandex).toContain('пешех+од');
-    expect(yandex).toContain('кувш+ин');
-    expect(yandex).toContain('с+отки');
-    expect(yandex).toContain('гект+ар');
-    expect(yandex).toContain('распил+ить');
-    expect(yandex).toContain('бревн+о');
-    expect(yandex).toContain('кл+умба');
-    expect(yandex).toContain('десят+ых');
-    expect(yandex).toContain('параллелеп+ипед');
-    const browser = toSpokenRussian(sample, 'browser');
-    expect(browser).not.toContain('+');
-    expect(browser.normalize('NFD')).toContain('\u0301');
+    const spoken = toSpokenRussian(sample);
+    const nfd = spoken.normalize('NFD').toLowerCase();
+    expect(spoken).not.toContain('+');
+    expect(nfd).toContain('\u0301');
+    expect(nfd).toContain(plusToCombiningAcute('самосв+ал').normalize('NFD').toLowerCase());
+    expect(nfd).toContain(plusToCombiningAcute('р+ейсов').normalize('NFD').toLowerCase());
+    expect(nfd).toContain(plusToCombiningAcute('пешех+од').normalize('NFD').toLowerCase());
+    expect(nfd).toContain(plusToCombiningAcute('кувш+ин').normalize('NFD').toLowerCase());
+    expect(nfd).toContain(plusToCombiningAcute('с+отки').normalize('NFD').toLowerCase());
+    expect(nfd).toContain(plusToCombiningAcute('гект+ар').normalize('NFD').toLowerCase());
+    expect(nfd).toContain(plusToCombiningAcute('распил+ить').normalize('NFD').toLowerCase());
+    expect(nfd).toContain(plusToCombiningAcute('бревн+о').normalize('NFD').toLowerCase());
+    expect(nfd).toContain(plusToCombiningAcute('кл+умба').normalize('NFD').toLowerCase());
+    expect(nfd).toContain(plusToCombiningAcute('десят+ых').normalize('NFD').toLowerCase());
+    expect(nfd).toContain(plusToCombiningAcute('параллелеп+ипед').normalize('NFD').toLowerCase());
   });
 });
