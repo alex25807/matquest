@@ -7,15 +7,102 @@ import { MISSING_RU_VOICE_HINT } from '../data/speechGate';
 import { fromSpeechSynthesisVoice, isRussianVoice, pickBestRussianVoice } from '../data/voices';
 import { clampProfile } from '../data/progress';
 import { gradeFromAge, schoolGrade, SchoolGrade } from '../store';
+import type { CloudChoice, CloudSettingsProps } from '../cloud/cloudSession';
+import { formatSyncTime } from '../cloud/cloudSession';
 
 interface SettingsScreenProps {
   profile: StudentProfile | null;
   onBack: () => void;
   onUpdateProfile: (profile: StudentProfile) => void;
   theme: Theme;
+  cloud: CloudSettingsProps;
 }
 
-export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme }: SettingsScreenProps) {
+function CloudSaveCard({ cloud }: { cloud: CloudSettingsProps }) {
+  const choiceBtn = (id: CloudChoice, label: string, disabled: boolean) => (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={() => cloud.onChoice(id)}
+      className={`flex-1 rounded-lg py-2 font-orbitron text-xs ${
+        cloud.choice === id
+          ? 'border-2 border-yellow-400 bg-yellow-400/20 text-yellow-200'
+          : 'border border-white/20 bg-black/30 text-white/70'
+      } disabled:opacity-40 disabled:pointer-events-none`}
+    >
+      {label}
+    </button>
+  );
+  const accountLine = [cloud.accountName || 'Яндекс', cloud.accountLogin && cloud.accountLogin !== cloud.accountName ? cloud.accountLogin : '']
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <div className="neon-border-blue rounded-xl p-4 bg-black/30">
+      <label className="font-orbitron text-sm text-white/80 block mb-2">
+        ☁️ ОБЛАЧНОЕ СОХРАНЕНИЕ
+      </label>
+      <p className="text-white/50 text-xs font-nunito mb-3">
+        Прогресс по умолчанию только в этом браузере. Яндекс ID — запасная копия на аккаунт. Без входа играть можно как раньше.
+      </p>
+      <div className="flex gap-2 mb-3">
+        {choiceBtn('off', 'Выключено', false)}
+        {choiceBtn('yandex', 'Яндекс ID', !cloud.yandexAvailable)}
+      </div>
+      {!cloud.yandexAvailable && (
+        <p className="text-white/40 text-xs font-nunito mb-2">
+          Облачное сохранение на этом сайте ещё не настроено.
+        </p>
+      )}
+      {cloud.choice === 'yandex' && cloud.yandexAvailable && (
+        <div className="space-y-2">
+          {cloud.signedIn ? (
+            <>
+              <p className="text-white/80 text-sm font-nunito">
+                Вход: <span className="text-cyan-300">{accountLine}</span>
+              </p>
+              {cloud.lastSyncAt != null && (
+                <p className="text-white/50 text-xs font-nunito">
+                  Последняя синхронизация: {formatSyncTime(cloud.lastSyncAt)}
+                </p>
+              )}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={cloud.busy}
+                  onClick={cloud.onSyncNow}
+                  className="neon-btn flex-1 text-sm py-2"
+                >
+                  {cloud.busy ? 'Синхронизация…' : 'Синхронизировать сейчас'}
+                </button>
+                <button
+                  type="button"
+                  disabled={cloud.busy}
+                  onClick={cloud.onLogout}
+                  className="neon-btn-pink px-4 py-2 text-sm"
+                >
+                  Выйти
+                </button>
+              </div>
+            </>
+          ) : (
+            <button
+              type="button"
+              disabled={cloud.busy}
+              onClick={cloud.onLogin}
+              className="neon-btn-green w-full py-3 text-sm"
+            >
+              {cloud.busy ? 'Входим…' : 'Войти через Яндекс'}
+            </button>
+          )}
+          {cloud.status && <p className="text-white/55 text-xs font-nunito">{cloud.status}</p>}
+          {cloud.error && <p className="text-red-300 text-xs font-nunito">{cloud.error}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme, cloud }: SettingsScreenProps) {
   const [name, setName] = useState(profile?.name || '');
   const [age, setAge] = useState(profile?.age || 10);
   const [grade, setGrade] = useState<SchoolGrade>(schoolGrade(profile?.grade, profile?.age || 10));
@@ -224,6 +311,8 @@ export default function SettingsScreen({ profile, onBack, onUpdateProfile, theme
               </div>
             )}
           </div>
+
+          <CloudSaveCard cloud={cloud} />
 
           {/* Buttons */}
           <div className="flex gap-3">

@@ -1,14 +1,20 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Theme, StudentProfile, QuestFocus } from './types';
 import { saveProfile, createProfile, saveTestResult, clearData, mergeLevel } from './store';
 import {
   STORAGE_KEY,
+  emptyStored,
+  loadData,
   loadStoredProgress,
   preferRicherProfile,
+  readBackup,
   restoreFromBackup,
+  writeAdoptedSave,
   StoredData,
 } from './store';
+import { useCloudSync } from './cloud/useCloudSync';
+import { planCloudAdopt } from './cloud/cloudSession';
 import { tiersFromTest } from './data/progress';
 import { grantAchievements } from './data/achievements';
 import StartScreen from './components/StartScreen';
@@ -43,9 +49,41 @@ export default function App() {
   const [storageStatus, setStorageStatus] = useState<'ok' | 'empty' | 'corrupt'>('ok');
   const [backup, setBackup] = useState<StoredData | null>(null);
   const [saveWarning, setSaveWarning] = useState(false);
+  const pendingCloudRef = useRef<StoredData | null>(null);
+  const screenRef = useRef<AppScreen>(screen);
+  screenRef.current = screen;
+
+  const inActivePlay = (current: AppScreen) =>
+    current === 'quest' || current === 'test' || current === 'puzzles' || current === 'practice';
+
+  const takeAdopted = (incoming: StoredData) => {
+    if (!writeAdoptedSave(incoming)) {
+      setSaveWarning(true);
+      return;
+    }
+    pendingCloudRef.current = null;
+    setProfile(incoming.profile);
+    if (incoming.profile) setTheme(incoming.profile.theme);
+    setStorageStatus(incoming.profile ? 'ok' : 'empty');
+    setBackup(readBackup());
+  };
+
+  const { cloud, notifySaved, forcePushNow } = useCloudSync({
+    getLocal: () => loadData(),
+    inQuest: () => inActivePlay(screenRef.current),
+    applyAdopt: (incoming) => {
+      if (planCloudAdopt(inActivePlay(screenRef.current)) === 'defer') {
+        pendingCloudRef.current = incoming;
+        return;
+      }
+      takeAdopted(incoming);
+    },
+    corrupt: storageStatus === 'corrupt',
+  });
 
   const persist = (next: StudentProfile) => {
     if (!saveProfile(next)) setSaveWarning(true);
+    else notifySaved(loadData());
   };
 
   // Загрузка данных при старте
@@ -58,6 +96,13 @@ export default function App() {
       setTheme(data.profile.theme);
     }
   }, []);
+
+  useEffect(() => {
+    if (inActivePlay(screen)) return;
+    const pending = pendingCloudRef.current;
+    if (!pending) return;
+    takeAdopted(pending);
+  }, [screen]);
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -110,6 +155,7 @@ export default function App() {
         level,
         topicsStrength: {},
       });
+      notifySaved(loadData());
     }
     setScreen('results');
   };
@@ -197,6 +243,7 @@ export default function App() {
             setBackup(restored);
             setStorageStatus('ok');
             setScreen('start');
+            forcePushNow(restored);
             return;
           }
           setSaveWarning(true);
@@ -207,6 +254,7 @@ export default function App() {
           setBackup(null);
           setStorageStatus('empty');
           setScreen('newgame');
+          forcePushNow(emptyStored());
         }}
       />
     );
@@ -234,6 +282,7 @@ export default function App() {
                 clearData();
                 setProfile(null);
                 setScreen('newgame');
+                forcePushNow(emptyStored());
               }}
               className="neon-btn-pink flex-1"
             >
@@ -349,6 +398,7 @@ export default function App() {
           onBack={() => setScreen('start')}
           onUpdateProfile={handleUpdateProfile}
           theme={theme}
+          cloud={cloud}
         />
       );
     case 'test':

@@ -37,6 +37,10 @@ jobs:
         run: npm run test
       
       - name: Build
+        env:
+          VITE_YANDEX_CLIENT_ID: ${{ vars.VITE_YANDEX_CLIENT_ID }}
+          VITE_YANDEX_FUNCTION_URL: ${{ vars.VITE_YANDEX_FUNCTION_URL }}
+          VITE_YANDEX_REDIRECT_URI: ${{ vars.VITE_YANDEX_REDIRECT_URI }}
         run: npm run build
       
       - name: Setup Pages
