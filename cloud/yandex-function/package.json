@@ -1,0 +1,11 @@
+{
+  "name": "matquest-yandex-save",
+  "private": true,
+  "main": "index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ydb-sdk": "^3.3.6"
+  }
+}

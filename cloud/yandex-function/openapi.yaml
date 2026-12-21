@@ -1,0 +1,50 @@
+openapi: 3.0.0
+info:
+  title: MatQuest Yandex save
+  version: "1.0.0"
+paths:
+  /:
+    x-yc-apigateway-cors:
+      origin: https://alex25807.github.io
+      methods:
+        - GET
+        - PUT
+        - POST
+        - OPTIONS
+      allowedHeaders:
+        - Authorization
+        - Content-Type
+        - X-Yandex-OAuth
+      maxAge: 86400
+    get:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "<FUNCTION_ID>"
+        service_account: "<SA_ID_FOR_INVOKE>"
+      responses:
+        "200":
+          description: Save
+    put:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "<FUNCTION_ID>"
+        service_account: "<SA_ID_FOR_INVOKE>"
+      responses:
+        "200":
+          description: Saved
+    post:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "<FUNCTION_ID>"
+        service_account: "<SA_ID_FOR_INVOKE>"
+      responses:
+        "200":
+          description: Saved
+    options:
+      x-yc-apigateway-integration:
+        type: cloud_functions
+        function_id: "<FUNCTION_ID>"
+        service_account: "<SA_ID_FOR_INVOKE>"
+      responses:
+        "204":
+          description: CORS preflight
